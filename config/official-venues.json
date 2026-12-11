@@ -1,0 +1,23 @@
+{
+  "https://www.openstreetmap.org/way/231449111": {
+    "reader": "science_calendar",
+    "url": "https://www.sci-museum.jp/info/calendar/"
+  },
+  "https://www.openstreetmap.org/node/6549326466": {
+    "reader": "medicine_guide",
+    "url": "https://www.sinnosan.jp/kusuri/index.html"
+  },
+  "https://www.openstreetmap.org/node/4920617728": {
+    "reader": "history_faq",
+    "url": "https://www.osakamushis.jp/eng/about/faq.html"
+  },
+  "https://www.openstreetmap.org/way/343837388": {
+    "reader": "art_exhibition",
+    "url": "https://nakka-art.jp/exhibition-post/paving-the-way100/"
+  },
+  "https://www.openstreetmap.org/way/137527128": {
+    "reader": "technology_notice",
+    "url": "https://www.ostec.or.jp/news/9258/",
+    "hours_url": "https://www.ostec.or.jp/e-info.html"
+  }
+}

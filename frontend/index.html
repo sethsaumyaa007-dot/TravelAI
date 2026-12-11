@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TravelAI · Trip planner</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
+  <link rel="stylesheet" href="/dashboard.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+          integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous" defer></script>
+  <script src="/trip-map.js" defer></script>
+  <script src="/dashboard.js" defer></script>
+</head>
+<body>
+  <main class="dashboard">
+    <header><strong>TravelAI</strong><span>Trip planner</span></header>
+    <div class="content">
+      <form id="search">
+        <label for="destination">Describe your trip</label>
+        <div class="controls">
+          <input id="destination" placeholder="Full Kerala tour or Kochi → Munnar → Alappuzha" required minlength="2" maxlength="120">
+          <button type="submit">Plan trip</button>
+        </div>
+      </form>
+      <details id="personality">
+        <summary>Travel personality</summary>
+        <form id="personality-form">
+          <label for="personality-pace">Travel pace</label>
+          <select id="personality-pace" required>
+            <option value="relaxed">Relaxed</option>
+            <option value="balanced">Balanced</option>
+            <option value="packed">Packed</option>
+          </select>
+          <fieldset id="personality-interests"><legend>Interests</legend></fieldset>
+          <fieldset id="personality-dislikes"><legend>Categories to avoid</legend></fieldset>
+          <fieldset id="personality-dietary"><legend>Dietary needs for food stops</legend></fieldset>
+          <fieldset id="personality-accessibility"><legend>Accessibility needs</legend></fieldset>
+          <fieldset id="personality-lodging"><legend>Preferred accommodation types</legend></fieldset>
+          <div class="controls">
+            <button type="submit" value="save" disabled>Save as default</button>
+            <button type="submit" value="trip" disabled>Apply to this trip</button>
+            <button type="button" id="clear-override" hidden>Use saved defaults</button>
+          </div>
+          <p id="personality-status" role="status"></p>
+        </form>
+      </details>
+      <p id="status" role="status"></p>
+      <article id="tour" hidden aria-labelledby="tour-title">
+        <div class="heading">
+          <div><h1 id="tour-title"></h1><p id="tour-summary"></p></div>
+        </div>
+        <h2>Trip bases</h2>
+        <ol id="tour-bases"></ol>
+        <h2>Compare transfers</h2>
+        <p id="tour-note">Train and bus times are published estimates where available. Car times estimate driving without live traffic. Check timetables and fares for your dates.</p>
+        <div class="tour-table" tabindex="0" role="region" aria-label="Intercity transfer comparison">
+          <table aria-describedby="tour-note">
+            <thead><tr><th scope="col">Transfer</th><th scope="col">Train</th><th scope="col">Bus</th><th scope="col">Car</th><th scope="col">Suggested</th></tr></thead>
+            <tbody id="tour-legs"></tbody>
+          </table>
+        </div>
+        <p id="tour-sources"></p>
+      </article>
+      <div id="matches" class="controls" hidden></div>
+      <article id="trip" hidden aria-labelledby="title">
+        <div class="heading">
+          <div><h1 id="title"></h1><p id="details"></p></div>
+          <div class="total"><strong id="total"></strong><span>walking between stops</span></div>
+        </div>
+        <form id="date-form" hidden>
+          <div class="controls date-controls">
+            <label>Start date <input id="start-date" type="date" required></label>
+            <label>End date <input id="end-date" type="date" required></label>
+            <button type="submit">Update itinerary</button>
+          </div>
+        </form>
+        <section id="schedule-notes" aria-label="Scheduling notes" aria-live="polite" hidden></section>
+        <nav id="days" aria-label="Itinerary days"></nav>
+        <div class="day-layout">
+          <section id="day" aria-label="Selected day" aria-live="polite"></section>
+          <section class="map-panel" aria-labelledby="map-title">
+            <h2 id="map-title">Walking map</h2>
+            <div id="walking-map" aria-label="Map of the selected day's stops and walking routes" hidden></div>
+            <p id="map-status" role="status"></p>
+            <button id="route-retry" type="button" hidden>Retry walking route</button>
+          </section>
+        </div>
+        <section id="transport" aria-label="Transport comparison" hidden>
+          <h2>Transport comparison</h2>
+          <p id="transport-status" role="status"></p>
+          <ul id="transport-options"></ul>
+        </section>
+        <details id="stays" hidden>
+          <summary>Find a stay</summary>
+          <p>Compare mapped accommodations near your itinerary. Check room availability and rates with the property.</p>
+          <button id="find-stays" type="button">Search accommodations</button>
+          <p id="stay-status" role="status"></p>
+          <ol id="stay-results"></ol>
+          <section id="booking-review" hidden aria-labelledby="booking-title">
+            <h2 id="booking-title">Booking and payment review</h2>
+            <p id="booking-property"></p>
+            <form id="booking-form">
+              <div class="controls date-controls">
+                <label>Check-in <input id="booking-checkin" type="date" required></label>
+                <label>Check-out <input id="booking-checkout" type="date" required></label>
+                <label>Adults <input id="booking-adults" type="number" min="1" max="6" value="1" required></label>
+                <label>Booker country code <input id="booking-country" maxlength="2" pattern="[A-Za-z]{2}" placeholder="e.g. IN" required></label>
+              </div>
+              <button id="booking-check" type="submit">Check live rooms</button>
+            </form>
+            <p id="booking-status" role="status"></p>
+            <ul id="booking-offers"></ul>
+            <dl id="booking-terms">
+              <dt>Total stay price</dt><dd id="booking-total">Awaiting a supplier quote</dd>
+              <dt>Payment schedule</dt><dd id="booking-payment">Awaiting supplier terms</dd>
+              <dt>Cancellation</dt><dd id="booking-cancellation">Awaiting supplier terms</dd>
+            </dl>
+            <p>Review only. No reservation or payment has been made.</p>
+          </section>
+        </details>
+      </article>
+    </div>
+    <footer>
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+      <span>·</span>
+      <a href="https://github.com/valhalla/valhalla" target="_blank" rel="noopener noreferrer">Valhalla walking estimates</a>
+    </footer>
+  </main>
+</body>
+</html>

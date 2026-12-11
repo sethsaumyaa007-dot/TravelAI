@@ -1,0 +1,23 @@
+{
+  "kerala": {
+    "title": "Kerala tour",
+    "aliases": ["kerala", "kerela"],
+    "guide": "https://www.keralatourism.org/faq/how-many-days-you-need-to-see-important-destinations-in-kerala",
+    "bases": [
+      {"name": "Kozhikode", "days": 1, "lat": 11.2588, "lon": 75.7804, "focus": "Malabar coast and local food"},
+      {"name": "Kochi", "days": 2, "lat": 9.9667, "lon": 76.2833, "focus": "Fort Kochi and Mattancherry"},
+      {"name": "Munnar", "days": 2, "lat": 10.0889, "lon": 77.0595, "focus": "Tea hills and the Western Ghats"},
+      {"name": "Alappuzha", "days": 2, "lat": 9.4981, "lon": 76.3388, "focus": "Backwaters and canals"},
+      {"name": "Varkala", "days": 2, "lat": 8.7379, "lon": 76.7163, "focus": "Cliffside coast"},
+      {"name": "Thiruvananthapuram", "days": 1, "lat": 8.5241, "lon": 76.9366, "focus": "Capital city and heritage"}
+    ],
+    "legs": [
+      {"source": "https://www.rome2rio.com/s/Kozhikode/Kochi", "train": [226, "Via Ernakulam with a local connection"], "bus": [320, "Connect via Thrissur"], "car": 179},
+      {"source": "https://www.rome2rio.com/s/Kochi/Munnar", "train": [null, "Munnar has no railway station"], "bus": [290, "Connect via Aluva"], "car": 123},
+      {"source": "https://www.rome2rio.com/s/Munnar/Alappuzha", "train": [null, "Munnar has no railway station"], "bus": [230, "Published direct bus"], "car": 150},
+      {"source": "https://www.rome2rio.com/s/Alappuzha/Varkala", "train": [98, "Direct train"], "bus": [192, "Via Kollam. Confirm onward connection."], "car": 107},
+      {"source": "https://www.rome2rio.com/s/Varkala/Thiruvananthapuram", "train": [41, "Direct train"], "bus": [80, "Published bus journey"], "car": 44}
+    ],
+    "railAccess": "https://www.keralatourism.org/faq/nearest-railway-station-near-munnar-is-there-a-railway-station-in-idukki"
+  }
+}
