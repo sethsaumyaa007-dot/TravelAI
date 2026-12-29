@@ -564,7 +564,7 @@ async function showWorldDays() {
 }
 
 function readTripIntent(raw) {
-  const text = raw.trim().replace(/\bkerela\b/gi, "Kerala");
+  const text = raw.trim().replace(/\bkerela\b/gi, "Kerala").replace(/\barchitechture\b/gi, "architecture");
   const duration = /\b(\d+)\s*-?\s*days?\b/i.exec(text);
   const destination = text.split(/[;.!?]|,\s+(?=with\b|for\b|no\b|avoid\b|skip\b|focus\b|prefer\b)/i)[0]
     .replace(/^(?:i would like to visit|i want to go to|i would love to go to|i am going to|i’m going to)\s+/i, "")
@@ -678,7 +678,10 @@ async function runPrompt(prompt, step, guidedIntent) {
     const base = prompt.replace(/\s+for\s+\d+\s+days?$/i, "").replace(/\s+(?:trip|tour)$/i, "").trim();
     get("#prompt-status").textContent = "Looking up cities…";
     try {
-      const matches = await findRegion(base);
+      // The guided Kerala route and its venue catalog are bundled with the demo.
+      const matches = intent.guided && /^(?:full\s+)?kerala$/i.test(base)
+        ? [["Kerala", "INR", []]]
+        : await findRegion(base);
       if (run !== promptRun) return;
       if (matches.length > 1) {
         get("#prompt-status").textContent = "Several regions have that name. Add the country after a comma.";
@@ -700,7 +703,13 @@ async function runPrompt(prompt, step, guidedIntent) {
         }
       }
     } catch (error) {
-      if (run === promptRun) get("#prompt-status").textContent = error.message;
+      if (run === promptRun) {
+        const status = get("#prompt-status");
+        status.textContent = error instanceof TypeError ? "The place lookup could not connect. " : error.message + " ";
+        const retry = make("button", "Retry trip", {type: "button"});
+        retry.addEventListener("click", () => runPrompt(prompt, step, intent));
+        status.append(retry);
+      }
       return;
     }
   }
@@ -889,6 +898,7 @@ function chatType(question, receive, suggested = "") {
 }
 
 function readChatDates(reply) {
+  reply = reply.replace(/\b(\d{1,2})(?:st|nd|rd|th)\b/gi, "$1");
   const isoDates = [...reply.matchAll(/\b\d{4}-\d{2}-\d{2}\b/g)].map(match => match[0]);
   if (isoDates.some(value => tripDate(value, 0)?.toISOString().slice(0, 10) !== value)) return null;
   const range = /\b(\d{1,2})\s*(?:to|through|[-–])\s*(\d{1,2})\s+([a-z]+)\s+(\d{4})\b/i.exec(reply);
@@ -900,6 +910,19 @@ function readChatDates(reply) {
     if (startDate && range) {
       const end = Date.parse(range[2] + " " + range[3] + " " + range[4] + " UTC");
       if (Number.isFinite(end)) endDate = new Date(end).toISOString().slice(0, 10);
+    }
+  }
+  if (!startDate && !range && !named) {
+    const date = /\b(\d{1,2})\s+(january|february|march|april|may|june|july|august|september|october|november|december)\b/i.exec(reply);
+    if (date) {
+      const today = new Date().toISOString().slice(0, 10);
+      const year = Number(today.slice(0, 4));
+      const upcoming = Date.parse(date[0] + " " + year + " UTC");
+      if (!Number.isFinite(upcoming)) return null;
+      const nextDate = new Date(upcoming).toISOString().slice(0, 10);
+      const candidate = Date.parse(date[0] + " " + (nextDate < today ? year + 1 : year) + " UTC");
+      if (!Number.isFinite(candidate) || new Date(candidate).getUTCDate() !== Number(date[1])) return null;
+      startDate = new Date(candidate).toISOString().slice(0, 10);
     }
   }
   const words = ["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve"];

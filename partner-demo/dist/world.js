@@ -129,7 +129,7 @@ function findRegion(name) {
 
 const travelThemes = {
   art: /museum|louvre|gallery|arts and sciences|museu|museo/i,
-  history: /palace|cathedral|notre.dame|panthéon|memorial|tower|kerk|reichstag|arc de triomf/i,
+  history: /architectur|palace|cathedral|notre.dame|panthéon|memorial|tower|kerk|reichstag|arc de triomf/i,
   nature: /garden|park|parc|river|canal|waterfront|beach|viewpoint|lake|tea hills|backwaters/i,
   food: /market|mercat|mercado|\bfood\b|\bfoodie\b|café|cafe|restaurant|street eats|dining|cuisine|seafood|spice shops/i,
 };
