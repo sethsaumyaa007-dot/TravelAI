@@ -286,3 +286,32 @@ nav button[aria-pressed="true"] { background: #e0e8ff; color: #2a4682; }
   .robot-guide[data-reaction] .robot-spark { animation: none; }
   .robot-guide[data-reaction="answer"] .robot-spark { opacity: 1; }
 }
+.chat-guide { gap: 17px; }
+.robot-guide {
+  width: 76px; height: 76px; flex-basis: 76px;
+  background: radial-gradient(circle at 25% 15%, #fff8ef, #f0edff 45%, #dce9ff 100%);
+  border: 1px solid #c4d4f0; border-radius: 23px;
+}
+.robot-torso { position: absolute; bottom: 9px; width: 31px; height: 23px; border-radius: 11px 11px 9px 9px; border: 2px solid currentColor; background: #93b7ee; }
+.robot-pack { right: 10px; bottom: 9px; width: 23px; height: 24px; }
+.robot-arm { left: 13px; bottom: 11px; height: 21px; }
+.robot-face { align-self: start; margin-top: 19px; width: 47px; height: 33px; border-radius: 15px; }
+.robot-face::before { left: 21px; }
+.robot-face::after { display: none; }
+.robot-face .robot-eyes {
+  top: 8px; left: 9px; width: 5px; height: 7px; border: 0; border-radius: 50%;
+  color: #32477f; background: currentColor; box-shadow: 17px 0 currentColor, -3px 8px 0 -1px #ee9fb5, 20px 8px 0 -1px #ee9fb5;
+}
+.robot-face .robot-smile {
+  top: 16px; left: 16px; width: 12px; height: 8px; border: 0;
+  border-radius: 2px 2px 8px 8px; background: #824464;
+}
+.robot-guide[data-reaction="answer"] .robot-smile { width: 15px; left: 14px; height: 10px; }
+.robot-guide[data-reaction="answer"] .robot-eyes { animation: guide-blink .55s ease-out both; }
+.robot-guide[data-reaction="answer"] .robot-torso { animation: guide-bounce .48s ease-out both; }
+@keyframes guide-blink { 45% { scale: 1 .2; } }
+@keyframes guide-bounce { 45% { translate: 0 -3px; } }
+@media (prefers-reduced-motion: reduce) {
+  .robot-guide[data-reaction="answer"] .robot-eyes,
+  .robot-guide[data-reaction="answer"] .robot-torso { animation: none; }
+}
