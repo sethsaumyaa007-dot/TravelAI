@@ -1034,14 +1034,20 @@ function welcomeWithPip() {
   welcome.showModal();
   timer = setTimeout(reveal, 3600);
 }
+function openChatAfterWelcome(useKeralaExample) {
+  showStep("prompt");
+  startTripChat(useKeralaExample);
+  get("#pip-welcome").addEventListener("close", () => {
+    chat.scrollIntoView({block: "nearest"});
+  }, {once: true});
+  welcomeWithPip();
+}
 get("#pip-replay").addEventListener("click", welcomeWithPip);
 if (sharedMode.get("demo") === "kerala-chat") {
-  showStep("prompt");
-  startTripChat(true);
-  welcomeWithPip();
+  openChatAfterWelcome(true);
 } else if (sharedProfile === "london-amsterdam") {
   profile = {themes:{nature:"love",food:"love",art:"avoid"}, skipCities:"Paris", pace:"relaxed", local:"short", intercity:"train",startDate:"2027-01-08"};
   runPrompt("London → Amsterdam for 10 days", "itinerary", {query:"London → Amsterdam for 10 days",themes:{},overrides:{},fullerDays:true});
 } else if (Object.hasOwn(demoProfiles, sharedProfile)) runEuropeExample(sharedProfile);
 else if (sharedTour && sharedTour.length <= 1000) runPrompt(sharedTour, "itinerary");
-else welcomeWithPip();
+else openChatAfterWelcome(false);
