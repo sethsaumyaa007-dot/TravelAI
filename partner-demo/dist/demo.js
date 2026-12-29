@@ -396,9 +396,18 @@ async function showWorldDays() {
     Promise.allSettled(current.bases.map(async ([city]) => lookupStops(city))),
     wantsNightlife ? Promise.allSettled(current.bases.map(([city]) => discoverNightlife(city, cityCoordinates.get(city)))) : [],
   ]);
-  const arrivals = attractions.map((result, index) => nightlife[index]?.status === "fulfilled"
-    ? {status:"fulfilled", value:mergeNightlife(result.value ?? [], nightlife[index].value)}
-    : result);
+  let arrivalDay = 0;
+  const arrivals = attractions.map((result, index) => {
+    const [city, , , , count] = current.bases[index];
+    const start = tripDate(settings.startDate, arrivalDay)?.toISOString().slice(0, 10);
+    const end = tripDate(settings.startDate, arrivalDay + count - 1)?.toISOString().slice(0, 10);
+    arrivalDay += count;
+    const events = wantsNightlife && start ? (sourcedNightEvents[city] ?? []).filter(stop =>
+      stop[5].currency === current.currency && stop[5].eventDate >= start && stop[5].eventDate <= end) : [];
+    const mapped = nightlife[index]?.value ?? [];
+    return events.length || nightlife[index]?.status === "fulfilled"
+      ? {status:"fulfilled", value:[...events, ...mergeNightlife(result.value ?? [], mapped)]} : result;
+  });
   if (run !== itineraryRun) return;
   get("#world-note").textContent = "Activity prices are shown where published. A cap excludes stops with unknown fees. Check venue hours and ticket availability for your dates. Distances are straight-line estimates.";
   if (current.region) {
@@ -483,6 +492,15 @@ async function showWorldDays() {
       explanation.append(pinEditor);
     }
     const start = tripDate(settings.startDate, dayNumber);
+    if (wantsNightlife && start) {
+      const end = tripDate(settings.startDate, dayNumber + count - 1);
+      const eventSearch = new URL("https://www.google.com/search");
+      eventSearch.searchParams.set("q", `${city} DJ club events tickets ${start.toISOString().slice(0, 10)} to ${end.toISOString().slice(0, 10)}`);
+      const moreEvents = make("p", "");
+      moreEvents.append(Object.assign(make("a", `More event listings in ${city}`),
+        {href:eventSearch.href, target:"_blank", rel:"noopener"}));
+      explanation.append(moreEvents);
+    }
     const citySettings = {...settings, transfer: index > 0,
       startDate: start?.toISOString().slice(0, 10), reserveTransferDay: Boolean(unverifiedTransit || (start && rail?.reserveDay)), routes, transferMinutes, anchor,
       outdoorArrival: Boolean(rail?.timetable), fullerDays: Boolean(current.intent?.fullerDays || current.intent?.guided)};
@@ -576,10 +594,14 @@ async function showWorldDays() {
         if (gap) detail.append(leg);
         detail.append(link);
         const stopNotes = make("p", "");
-        stopNotes.append(make("strong", name), make("small", (meal?.nightlife ? "Ticket prices vary by event" : price) + match));
+        const priceLabel = meal?.eventDate
+          ? (fee === 0 ? "Free admission" : `${current.currency} ${fee} listed ticket`)
+          : meal?.nightlife ? "Ticket prices vary by event" : price;
+        stopNotes.append(make("strong", name), make("small", priceLabel + match));
         if (meal?.nightlife) {
           scheduledClubs.add(stop);
           detail.append(Object.assign(make("small", "Night out · " + (meal.evening ?? "Check events & tickets")), {className:"meal-line"}));
+          if (meal.priceSource) stopNotes.append(Object.assign(make("a", "Admission source"), {href:meal.priceSource, target:"_blank", rel:"noopener"}));
           stopNotes.append(make("small", "Confirm the event, entry rules and a route back for your date."));
         }
         if (meal?.when) {
@@ -615,7 +637,8 @@ async function showWorldDays() {
         const [name, , , fee, source] = stop;
         const item = make("li", "");
         item.append(Object.assign(make("a", name), {href:source, target:"_blank", rel:"noopener"}));
-        item.append(make("small", city + " · " + nightlifeOptionNote(fee, settings.cap, current.currency)));
+        const event = stop[5]?.eventDate ? " · " + stop[5].eventDate + " · " + stop[5].evening : "";
+        item.append(make("small", city + event + " · " + nightlifeOptionNote(fee, settings.cap, current.currency)));
         nightList.append(item);
       }
     }
@@ -636,7 +659,7 @@ async function showWorldDays() {
 function nightlifeOptionNote(fee, cap, currency) {
   const budget = currency === "INR" ? "₹" + cap : [currency, cap].filter(value => value != null).join(" ");
   if (cap !== null && fee === null) return "Price unverified · Outside your " + budget + " daily plan";
-  if (cap !== null && fee > cap) return "Over your " + budget + " daily budget";
+  if (cap !== null && fee > cap) return `${currency ?? ""} ${fee} listed · Over your ${budget} daily budget`.trim();
   return "Check the event and your ride back";
 }
 
@@ -1158,5 +1181,14 @@ if (sharedMode.get("demo") === "kerala-chat") {
   profile = {themes:{nature:"love",food:"love",art:"avoid"}, skipCities:"Paris", pace:"relaxed", local:"short", intercity:"train",startDate:"2027-01-08"};
   runPrompt("London → Amsterdam for 10 days", "itinerary", {query:"London → Amsterdam for 10 days",themes:{},overrides:{},fullerDays:true});
 } else if (Object.hasOwn(demoProfiles, sharedProfile)) runEuropeExample(sharedProfile);
-else if (sharedTour && sharedTour.length <= 1000) runPrompt(sharedTour, "itinerary");
+else if (sharedTour && sharedTour.length <= 1000) {
+  const intent = readTripIntent(sharedTour);
+  const budget = sharedMode.get("budget");
+  const currency = sharedMode.get("currency");
+  if (/^\d+(?:\.\d{1,2})?$/.test(budget ?? "") && /^[A-Z]{3}$/.test(currency ?? "")) {
+    intent.overrides.chatBudget = {amount:Number(budget), currency};
+  }
+  if (/^(?:full\s+)?kerala(?:\s+tour)?\s+for\s+\d+\s+days?$/i.test(intent.query)) intent.guided = true;
+  runPrompt(sharedTour, "itinerary", intent);
+}
 else openChatAfterWelcome(false);

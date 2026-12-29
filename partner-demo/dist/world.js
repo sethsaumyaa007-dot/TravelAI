@@ -421,7 +421,7 @@ async function dayRouteMatrix(stops, local) {
 
 function scheduleWorldDays(stops, count, settings) {
   const remaining = stops.filter(stop => allowedWorldStop(stop, settings));
-  const score = stop => 2 * stopMatches(stop, settings, "love") - stopMatches(stop, settings, "avoid");
+  const score = stop => 2 * stopMatches(stop, settings, "love") - stopMatches(stop, settings, "avoid") + Number(Boolean(stop[5]?.eventDate));
   remaining.sort((a, b) => score(b) - score(a));
   const paceLimit = settings.fullerDays ? (settings.pace === "relaxed" ? 2 : 3) : ({relaxed: 1, balanced: 2, packed: 3}[settings.pace] ?? 2);
   const radius = {short: 0.35, walk: 1.4, either: 2.5, transit: 6}[settings.local] ?? 2.5;
@@ -434,13 +434,19 @@ function scheduleWorldDays(stops, count, settings) {
       ? remaining.filter(stop => settings.routes.lookup(settings.anchor, stop)).length
       : remaining.length;
     const dailyTarget = settings.fullerDays ? Math.min(paceLimit, Math.max(1, Math.ceil(reachable / (count - day)))) : paceLimit;
-    const limit = transferDay ? Number(!settings.reserveTransferDay) : dailyTarget;
     const date = tripDate(settings.startDate, day);
+    const dateKey = date?.toISOString().slice(0, 10);
+    const event = remaining.find(stop => stop[5]?.eventDate && stop[5].eventDate === dateKey &&
+      !transferDay && (!settings.anchor || !settings.routes || settings.routes.lookup(settings.anchor, stop)));
+    if (event) fees += event[3] ?? 0;
+    const limit = transferDay ? Number(!settings.reserveTransferDay) : dailyTarget;
     const available = 7 * 60 - 60 - (transferDay ? settings.transferMinutes ?? 0 : 0);
     while (remaining.length && selected.length < limit) {
       if (selected.at(-1)?.[5]?.nightlife) break;
       const previous = selected.at(-1) ?? settings.anchor;
       const next = remaining.findIndex(stop =>
+        !stop[5]?.eventDate && (!event || (!stop[5]?.nightlife &&
+          (settings.routes ? Boolean(settings.routes.lookup(stop, event)) : stopDistance(stop, event) <= radius))) &&
         openingOn(stop, date) !== "Closed" &&
         (!stop[5]?.when || !selected.some(visit => visit[5]?.when)) &&
         (!(settings.transfer && day === 0 && settings.outdoorArrival) || stop[3] === 0) &&
@@ -454,6 +460,19 @@ function scheduleWorldDays(stops, count, settings) {
       selected.push(stop);
       fees += stop[3] ?? 0;
     }
+    if (event) selected.push(...remaining.splice(remaining.indexOf(event), 1));
     return selected;
   });
 }
+// Each listing is a dated price snapshot from the linked organizer or ticket seller.
+const sourcedNightEvents = {
+  Kochi: [
+    ["Stephen Devassy Live · Cochin Carnival", 9.96520, 76.24049, 0,
+      "https://cochincarnival.org/programs?event=stephen-devassy",
+      {nightlife:true, eventDate:"2026-12-31", evening:"9:00 pm · Parade Ground · Free public concert", currency:"INR",
+        priceSource:"https://kochi2go.in/blog/cochin-carnival-2026-fort-kochi-guide"}],
+    ["Mango Beats NYE", 9.94389, 76.31639, 599,
+      "https://in.bookmyshow.com/events/mango-new-year-s-party/ett3oa20p4",
+      {nightlife:true, eventDate:"2026-12-31", evening:"8:30 pm · Forum Skydeck", currency:"INR"}],
+  ],
+};
