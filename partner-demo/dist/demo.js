@@ -296,7 +296,7 @@ const discovered = new Map();
 let itineraryRun = 0;
 
 const localRoutes = new Map();
-async function updateRoutedTime(from, to, note, price, match) {
+async function updateRoutedTime(from, to, note) {
   const mode = stopDistance(from, to) > 2 ? "auto" : "pedestrian";
   const url = new URL("https://valhalla1.openstreetmap.de/route");
   url.searchParams.set("json", JSON.stringify({costing:mode, locations:[from,to].map(stop => ({lat:stop[1],lon:stop[2]}))}));
@@ -307,7 +307,7 @@ async function updateRoutedTime(from, to, note, price, match) {
     const route = await localRoutes.get(url.href);
     const seconds = route?.trip?.summary?.time;
     if (Number.isFinite(seconds) && seconds > 0) {
-      note.textContent = price + " · ~" + Math.ceil(seconds / 60) + " min routed " + (mode === "auto" ? "drive" : "walk") + match;
+      note.textContent = "→ ~" + Math.ceil(seconds / 60) + " min " + (mode === "auto" ? "drive" : "walk");
     }
   } catch { /* Keep the distance estimate visible if routing cannot be verified. */ }
 }
@@ -368,7 +368,7 @@ async function showWorldDays() {
   const explanation = get("#genome-explanation");
   explanation.replaceChildren();
   list.replaceChildren();
-  get("#world-note").textContent = "Finding attractions and grouping nearby stops…";
+  get("#world-loading").textContent = "Finding attractions and grouping nearby stops…";
   const arrivals = await Promise.allSettled(current.bases.map(([city]) => {
     if (discovered.has(city)) return discovered.get(city);
     return discoverStops(city).then(stops => {
@@ -407,7 +407,7 @@ async function showWorldDays() {
   });
   const routedCandidates = arrivals.map(result => result.status === "fulfilled"
     ? result.value.filter(stop => allowedWorldStop(stop, settings)).slice(0, 8) : []);
-  if (routeBeforeScheduling) get("#world-note").append(" Checking routes from hotel pins and between stops before assigning visits…");
+  if (routeBeforeScheduling) get("#world-loading").textContent = "Checking routes between stops…";
   const matrices = routeBeforeScheduling ? await Promise.all(routedCandidates.map((stops, index) => dayRouteMatrix(anchors[index] ? [anchors[index], ...stops] : stops, active.local))) : [];
   if (run !== itineraryRun) return;
   if (routeBeforeScheduling) {
@@ -488,39 +488,46 @@ async function showWorldDays() {
       const item = make("li", "");
       const date = tripDate(citySettings.startDate, day);
       const label = date?.toLocaleDateString("en-GB", {weekday:"short", day:"numeric", month:"short", year:"numeric", timeZone:"UTC"});
-      item.append(make("strong", "Day " + ++dayNumber + " · " + city + (label ? " · " + label : "")));
+      const heading = make("h4", "");
+      heading.append(Object.assign(make("span", "Day " + ++dayNumber), {className:"day-number"}), city);
+      item.append(heading);
+      if (label) item.append(Object.assign(make("time", label), {dateTime:date.toISOString().slice(0, 10)}));
+      const notes = Object.assign(make("details", ""), {className:"trip-details"});
+      notes.append(make("summary", "Transport, hours and fees"));
       if (day === 0 && route) {
         const transfer = make("p", route + (label ? " · search with " + label : " · choose a travel date"));
         if (rail) transfer.append(" · ", Object.assign(make("a", rail.provider === "road route" ? "Check the road route" : "Check " + rail.provider + " departures"),
           {href:rail.url, target:"_blank", rel:"noopener"}));
         else transfer.append(strictTransit ? " · Public transport unverified. Confirm this leg before traveling." : " · Intercity travel time unverified. Check operator schedules for this route.");
-        item.append(transfer);
+        item.append(Object.assign(make("p", route), {className:"trip-transfer"}));
+        notes.append(transfer);
         if (route === "London → Amsterdam" && date) {
           const quotes = make("div", "");
-          item.append(quotes);
+          notes.append(quotes);
           void showLondonRail(quotes, date);
         }
         if (rail?.detail) {
           const detail = make("p", rail.detail + " ");
           detail.append(Object.assign(make("a", "Travel time source"), {href:rail.timetable, target:"_blank", rel:"noopener"}));
-          item.append(detail);
+          notes.append(detail);
         }
       }
       if (routeBeforeScheduling) {
-        item.append(make("p", "Breaks: 60 min reserved for lunch and a rest."));
+        notes.append(make("p", "Breaks: 60 min reserved for lunch and a rest."));
         if (anchor && stops.length) {
           const firstLeg = routes?.lookup(anchor, stops[0]);
-          if (firstLeg) item.append(make("p", anchor[0] + " → " + stops[0][0] + " · ~" +
+          if (firstLeg) notes.append(make("p", anchor[0] + " → " + stops[0][0] + " · ~" +
             (firstLeg.minutes ? firstLeg.minutes + " min routed " + firstLeg.mode : "0 min (on site)") + (day === 0 && route ? " after hotel arrival" : "")));
         }
         if (anchor && !stops.length && !(day === 0 && route)) {
           item.append(make("p", "No first stop fits a verified route from this hotel pin. Check local bus options above or move the hotel pin."));
         }
-        if (routes && !routes.verified && candidates.length > 1) item.append(make("small", "Route data unavailable. Additional stops held for review."));
+        if (routes && !routes.verified && candidates.length > 1) notes.append(make("small", "Route data unavailable. Additional stops held for review."));
       }
+      const stopList = Object.assign(make("ol", ""), {className:"day-stops"});
       for (const [position, stop] of stops.entries()) {
         const [name, , , fee, source, meal] = stop;
-        const detail = make("p", "");
+        const detail = make("li", "");
         const link = make("a", name);
         link.href = source ?? `https://www.openstreetmap.org/?mlat=${stop[1]}&mlon=${stop[2]}#map=17/${stop[1]}/${stop[2]}`;
         link.target = "_blank";
@@ -532,32 +539,40 @@ async function showWorldDays() {
           const routed = routedWalks.find(([a, b]) => [a,b].includes(previous[0]) && [a,b].includes(name));
           const distance = stopDistance(previous, stop);
           const timed = routes?.lookup(previous, stop);
-          gap = timed ? " · ~" + timed.minutes + " min routed " + timed.mode : routed ? " · ~" + routed[2] + " min routed walk"
-            : " · at least ~" + Math.max(1, Math.ceil(distance * 15)) + " min at 4 km/h (straight-line estimate)";
+          gap = timed ? "→ ~" + timed.minutes + " min " + timed.mode : routed ? "→ ~" + routed[2] + " min walk"
+            : "→ ~" + Math.max(1, Math.ceil(distance * 15)) + "+ min walk (estimate)";
         }
         const match = stopMatches(stop, settings, "love") ? " · Matches your interests" : stopMatches(stop, settings, "avoid") ? " · Lower priority for you" : "";
-        const stopNote = make("small", price + gap + match);
-        detail.append(link, stopNote);
+        const leg = Object.assign(make("small", gap), {className:"stop-leg"});
+        if (gap) detail.append(leg);
+        detail.append(link);
+        const stopNotes = make("p", "");
+        stopNotes.append(make("strong", name), make("small", price + match));
         if (meal?.when) {
-          detail.append(make("small", "Suggested meal stop: " + meal.when + ". Confirm opening hours and menu."));
-          detail.append(make("small", "What to try: " + (active.foodStyle === "plant-based" ? meal.vegan : meal.dish) + "."));
+          detail.append(Object.assign(make("small", meal.when + " · Try " +
+            (active.foodStyle === "plant-based" ? meal.vegan : meal.dish)), {className:"meal-line"}));
+          stopNotes.append(make("small", "Confirm opening hours and menu."));
         }
-        if (position && current.intent?.guided && !routeBeforeScheduling && !gap.includes("routed walk")) {
-          void updateRoutedTime(stops[position - 1], stop, stopNote, price, match);
+        if (position && current.intent?.guided && !routeBeforeScheduling && gap.includes("(estimate)")) {
+          void updateRoutedTime(stops[position - 1], stop, leg);
         }
         if (date) {
           const hours = openingOn(stop, date);
-          if (hours) detail.append(" · ", Object.assign(make("a", hours), {
+          if (hours) stopNotes.append(Object.assign(make("a", hours), {
             href:venueHours[stop[0]].source, target:"_blank", rel:"noopener",
           }));
-          else detail.append(make("small", "Opening hours unverified for this date"));
+          else stopNotes.append(make("small", "Opening hours unverified for this date"));
         }
-        item.append(detail);
+        notes.append(stopNotes);
+        stopList.append(detail);
       }
+      if (stops.length) item.append(stopList);
+      if (notes.childElementCount > 1) item.append(notes);
       if (!stops.length && !(day === 0 && citySettings.reserveTransferDay)) item.append(make("p", result.status === "rejected" ? result.reason.message : "Open time · no additional sourced stop matched these preferences."));
       list.append(item);
     }
   }
+  get("#world-loading").textContent = "";
   explanation.append(make("p", extraDays
     ? "Suggested duration with these same cities: " + (current.days + extraDays) + " days. This fits the additional known stops that match your priorities."
     : "At " + current.days + " days, the plan fits all identified priority stops that meet these constraints."));

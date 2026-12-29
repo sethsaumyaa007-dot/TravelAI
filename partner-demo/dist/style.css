@@ -175,6 +175,24 @@ nav button[aria-pressed="true"] { background: #e0e8ff; color: #2a4682; }
 .trip-chat { background: #f5f4fd; border-color: #e6def4; }
 .chat-reply { background: #e2ebff; }
 .daily-plan > li { border: 1px solid #eadfdf; border-radius: 14px; padding: 14px 16px; margin: 8px 0; }
+#world-loading:empty { display: none; }
+#world-day-list > li { padding: clamp(16px, 3vw, 24px); margin: 0 0 14px; background: #fffdfb; }
+#world-day-list h4 {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+  margin: 0; font-size: clamp(1.125rem, 3vw, 1.45rem); line-height: 1.25;
+}
+.day-number { background: #e8edff; color: #293d79; padding: .35em .65em; border-radius: 8px; font-size: .85rem; }
+#world-day-list time { display: block; font-size: .9rem; color: var(--muted); margin-top: 6px; }
+#world-day-list .trip-transfer { font-weight: 700; margin-top: 12px; }
+.day-stops { margin: 14px 0; padding-inline-start: 1.5rem; }
+.day-stops li + li { margin-top: 11px; }
+.day-stops li::marker { color: #344988; font-size: .85em; font-weight: 700; }
+.day-stops a { font-size: 1.05rem; font-weight: 700; text-underline-offset: .16em; }
+.day-stops .stop-leg { color: #3b4e8c; margin-bottom: 2px; }
+.day-stops .meal-line { margin-top: 3px; }
+.trip-details { margin-block: 12px; font-size: .9rem; }
+.trip-details summary { cursor: pointer; font-weight: 650; color: #364a86; }
+.trip-details[open] > :not(summary) { margin-top: 10px; }
 .flight-scene { width: min(41%, 415px); height: 205px; top: 4%; right: 3%; }
 .flight-arc { inset: 42% 12% 2% 8%; border-top: 2px dashed #657da880; transform: rotate(-20deg); }
 .flight-pin { top: 25%; right: 8%; background: #bc5d74; box-shadow: 0 0 0 7px #bc5d741c; }

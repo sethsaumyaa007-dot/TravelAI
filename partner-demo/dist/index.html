@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Explore TravelAI with two sample trips, hotel review, and intercity transport comparisons.">
   <title>TravelAI · Partner demo</title>
-  <link rel="stylesheet" href="./style.css?v=pip-sculpted">
+  <link rel="stylesheet" href="./style.css?v=itinerary-cards">
   <script src="./world.js?v=kerala-retry" defer></script>
-  <script src="./demo.js?v=kerala-retry" defer></script>
+  <script src="./demo.js?v=itinerary-cards" defer></script>
 </head>
 <body>
   <dialog id="pip-welcome" aria-labelledby="pip-hello">
@@ -106,9 +106,13 @@
         <ol id="bases" class="bases"></ol>
         <section id="world-days" hidden>
           <h3>Day-by-day itinerary</h3>
-          <p id="world-note" class="muted"></p>
-          <div id="genome-explanation" aria-live="polite"></div>
+          <p id="world-loading" role="status"></p>
           <ol id="world-day-list" class="daily-plan" aria-live="polite"></ol>
+          <details class="trip-details">
+            <summary>Why these stops and planning notes</summary>
+            <p id="world-note" class="muted"></p>
+            <div id="genome-explanation"></div>
+          </details>
         </section>
         <section id="kerala-days" hidden>
           <section id="route-console" aria-labelledby="route-console-title">
