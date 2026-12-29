@@ -5,9 +5,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Explore TravelAI with two sample trips, hotel review, and intercity transport comparisons.">
   <title>TravelAI · Partner demo</title>
-  <link rel="stylesheet" href="./style.css?v=itinerary-cards">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&display=swap">
+  <link rel="stylesheet" href="./style.css?v=trip-board">
   <script src="./world.js?v=kerala-retry" defer></script>
-  <script src="./demo.js?v=itinerary-cards" defer></script>
+  <script src="./demo.js?v=trip-board" defer></script>
 </head>
 <body>
   <dialog id="pip-welcome" aria-labelledby="pip-hello">
@@ -102,14 +103,14 @@
       <section id="itinerary" class="panel" hidden>
         <h2 id="trip-title"></h2>
         <p id="trip-summary" class="muted"></p>
-        <p id="profile-summary"></p>
+        <details class="trip-details"><summary>Travel preferences</summary><p id="profile-summary"></p></details>
         <ol id="bases" class="bases"></ol>
         <section id="world-days" hidden>
-          <h3>Day-by-day itinerary</h3>
+          <h3>Your days</h3>
           <p id="world-loading" role="status"></p>
           <ol id="world-day-list" class="daily-plan" aria-live="polite"></ol>
           <details class="trip-details">
-            <summary>Why these stops and planning notes</summary>
+            <summary>Why these stops?</summary>
             <p id="world-note" class="muted"></p>
             <div id="genome-explanation"></div>
           </details>

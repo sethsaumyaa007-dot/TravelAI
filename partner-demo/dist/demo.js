@@ -231,8 +231,9 @@ function render(key, customTrip) {
   trip = customTrip ?? trips[key];
   approved = false;
   get("#trip-prompt").value = trip.prompt;
-  get("#trip-title").textContent = trip.title;
-  get("#trip-summary").textContent = `${trip.days} days · ${trip.bases.length} bases · ${trip.custom ? "Suggested day allocation" : "Sample itinerary"}`;
+  get("#itinerary").classList.toggle("trip-board", Boolean(trip.custom));
+  get("#trip-title").textContent = trip.custom ? (trip.region ? trip.region[0] + " trip" : "Your trip") : trip.title;
+  get("#trip-summary").textContent = `${trip.days} ${trip.days === 1 ? "day" : "days"} · ${trip.bases.length} ${trip.bases.length === 1 ? "base" : "bases"}${trip.custom ? "" : " · Sample itinerary"}`;
   get("#budget-currency").textContent = `(${trip.currency})`;
   for (const input of document.querySelectorAll("[data-theme]")) {
     input.value = ["love", "avoid", "block"].find(level => genomeThemes(profile, level).includes(input.dataset.theme)) ?? "";
@@ -251,9 +252,16 @@ function render(key, customTrip) {
   get("#intercity-mode").value = profile.intercity || "fastest";
   get("#pace").value = profile.pace || "balanced";
   get("#approve").textContent = "Approve itinerary and view hotels";
-  get("#bases").replaceChildren(...trip.bases.map(([city, day, focus]) => {
+  let firstDay = 1;
+  get("#bases").replaceChildren(...trip.bases.map(([city, day, focus, , count]) => {
     const item = make("li", "");
-    item.append(make("span", day), make("strong", city), make("span", focus));
+    if (trip.custom) {
+      const link = make("a", city);
+      link.href = "#trip-day-" + firstDay;
+      link.append(make("span", day));
+      item.append(link);
+      firstDay += count;
+    } else item.append(make("span", day), make("strong", city), make("span", focus));
     return item;
   }));
   get("#base-choice").replaceChildren(...trip.bases.map(([city], index) => {
@@ -486,8 +494,9 @@ async function showWorldDays() {
     }
     for (const [day, stops] of days.entries()) {
       const item = make("li", "");
+      item.id = "trip-day-" + (dayNumber + 1);
       const date = tripDate(citySettings.startDate, day);
-      const label = date?.toLocaleDateString("en-GB", {weekday:"short", day:"numeric", month:"short", year:"numeric", timeZone:"UTC"});
+      const label = date?.toLocaleDateString("en-GB", {weekday:"short", day:"numeric", month:"short", timeZone:"UTC"});
       const heading = make("h4", "");
       heading.append(Object.assign(make("span", "Day " + ++dayNumber), {className:"day-number"}), city);
       item.append(heading);
@@ -495,7 +504,7 @@ async function showWorldDays() {
       const notes = Object.assign(make("details", ""), {className:"trip-details"});
       notes.append(make("summary", "Transport, hours and fees"));
       if (day === 0 && route) {
-        const transfer = make("p", route + (label ? " · search with " + label : " · choose a travel date"));
+        const transfer = make("p", route + (date ? " · search with " + date.toISOString().slice(0, 10) : " · choose a travel date"));
         if (rail) transfer.append(" · ", Object.assign(make("a", rail.provider === "road route" ? "Check the road route" : "Check " + rail.provider + " departures"),
           {href:rail.url, target:"_blank", rel:"noopener"}));
         else transfer.append(strictTransit ? " · Public transport unverified. Confirm this leg before traveling." : " · Intercity travel time unverified. Check operator schedules for this route.");
@@ -568,7 +577,7 @@ async function showWorldDays() {
       }
       if (stops.length) item.append(stopList);
       if (notes.childElementCount > 1) item.append(notes);
-      if (!stops.length && !(day === 0 && citySettings.reserveTransferDay)) item.append(make("p", result.status === "rejected" ? result.reason.message : "Open time · no additional sourced stop matched these preferences."));
+      if (!stops.length && !(day === 0 && citySettings.reserveTransferDay)) item.append(make("p", result.status === "rejected" ? result.reason.message : "Open time"));
       list.append(item);
     }
   }

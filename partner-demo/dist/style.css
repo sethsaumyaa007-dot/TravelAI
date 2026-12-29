@@ -193,6 +193,48 @@ nav button[aria-pressed="true"] { background: #e0e8ff; color: #2a4682; }
 .trip-details { margin-block: 12px; font-size: .9rem; }
 .trip-details summary { cursor: pointer; font-weight: 650; color: #364a86; }
 .trip-details[open] > :not(summary) { margin-top: 10px; }
+
+#itinerary {
+  --trip-display: "Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif;
+  background: radial-gradient(ellipse at top right, #fce1ed, transparent 26rem),
+    radial-gradient(ellipse at top left, #e4e9ff, transparent 24rem), #fffdf7;
+}
+#trip-title, #world-days > h3, #world-day-list h4 {
+  font-family: var(--trip-display); font-weight: 800; letter-spacing: -.035em;
+}
+#trip-title { font-size: clamp(2.1rem, 6vw, 4.15rem); color: #27204f; }
+#trip-summary { margin: 4px 0 10px; font-weight: 650; }
+#world-days > h3 { margin: 18px 0 10px; color: #27204f; font-size: clamp(1.45rem, 4vw, 2rem); }
+.trip-board .bases { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: 14px 0; }
+.trip-board .bases li {
+  display: flex; align-items: center; gap: .5rem; padding: 0; border: 0; background: transparent;
+}
+.trip-board .bases li + li::before { content: "→" / ""; color: #655491; font-weight: 800; }
+.trip-board .bases a {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: .2em .5em;
+  padding: .4em .7em; border: 1px solid #d7c6f8; border-radius: 10px;
+  background: #f0e7ff; color: #3d296a; font-weight: 800; text-decoration: none;
+}
+.trip-board .bases a:hover { text-decoration: underline; }
+.trip-board .bases span { color: #594a71; font-size: .78rem; font-weight: 600; }
+#world-day-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 12px; margin: 0; }
+#world-day-list > li {
+  --card-tone: #f0e8ff; --card-accent: #dcc8fd; --card-text: #483476;
+  margin: 0; padding: 14px 16px; border: 1px solid var(--card-accent); border-radius: 18px;
+  background: var(--card-tone); min-width: 0; scroll-margin-top: 12px;
+}
+#world-day-list > li:nth-child(4n+2) { --card-tone: #e2f7ed; --card-accent: #b1e2cf; --card-text: #215e51; }
+#world-day-list > li:nth-child(4n+3) { --card-tone: #fff0d8; --card-accent: #f1d2a1; --card-text: #754715; }
+#world-day-list > li:nth-child(4n+4) { --card-tone: #ffe7ef; --card-accent: #f3c4d5; --card-text: #7d3654; }
+#world-day-list > li:target { outline: 2px solid var(--card-text); outline-offset: 2px; }
+#world-day-list h4 { color: var(--card-text); font-size: clamp(1.3rem, 4vw, 1.7rem); }
+#world-day-list .day-number { background: var(--card-accent); color: var(--card-text); font-family: system-ui, sans-serif; letter-spacing: 0; }
+#world-day-list .day-stops { margin: 10px 0; line-height: 1.35; }
+#world-day-list .day-stops li + li { margin-top: 7px; }
+#world-day-list .day-stops a, #world-day-list .trip-details summary { color: var(--card-text); }
+#world-day-list .stop-leg { color: var(--card-text); font-size: .8rem; }
+#world-day-list .meal-line { color: #40364a; }
+#world-day-list .trip-details { margin: 8px 0 0; }
 .flight-scene { width: min(41%, 415px); height: 205px; top: 4%; right: 3%; }
 .flight-arc { inset: 42% 12% 2% 8%; border-top: 2px dashed #657da880; transform: rotate(-20deg); }
 .flight-pin { top: 25%; right: 8%; background: #bc5d74; box-shadow: 0 0 0 7px #bc5d741c; }
