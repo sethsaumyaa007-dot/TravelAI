@@ -955,7 +955,8 @@ function askBudget(destination, dates, example) {
       (reply.includes("€") ? "EUR" : reply.includes("£") ? "GBP" : reply.includes("₹") ? "INR" : reply.includes("$") ? "USD" : null);
     const budget = amount ? {amount:Number(amount.replace(",", ".")), currency} : {amount:null,currency:null};
     chatType("What would you love to do or rather skip? Tell me your pace and walking preference too.", interests => {
-      const details = readTripIntent("Trip with " + interests.replace(/\band\s+(?=no\b|avoid\b|skip\b|without\b)/gi, ", "));
+      const terms = interests.replace(/\band\s+(?=no\b|avoid\b|skip\b|without\b)/gi, ", ");
+      const details = readTripIntent("Trip with " + terms.split(/[,;.!?]|\bbut\b/i).map(clause => "with " + clause.trim()).join(", "));
       const query = destination + " for " + dates.days + " days";
       const overrides = {...details.overrides, chatBudget:budget};
       if (dates.startDate) overrides.startDate = dates.startDate;
