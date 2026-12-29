@@ -229,6 +229,7 @@ function quote() {
 
 function render(key, customTrip) {
   trip = customTrip ?? trips[key];
+  get("#trip-save-status").textContent = trip.saved ? "Saved on this device" : "";
   approved = false;
   get("#trip-prompt").value = trip.prompt;
   get("#itinerary").classList.toggle("trip-board", Boolean(trip.custom));
@@ -371,6 +372,9 @@ async function showWorldDays() {
   panel.hidden = !trip.custom;
   if (!trip.custom) return;
   const current = trip;
+  const save = get("#save-trip");
+  save.disabled = true;
+  current.editDays ??= {...current.saved?.days};
   const active = tripProfile(current.intent);
   const settings = {...active, cap: itineraryBudget(active, current.currency)};
   const list = get("#world-day-list");
@@ -530,7 +534,20 @@ async function showWorldDays() {
         reasons.append(make("li", city + " · add " + added + (added === 1 ? " day" : " days") + " for " + omitted.map(stop => stop[0]).join(", ")));
       }
     }
-    for (const [day, stops] of days.entries()) {
+    const used = new Set(days.flatMap((stops, offset) =>
+      (current.editDays[dayNumber + offset + 1]?.stops ?? stops).map(stopKey)));
+    const cityStops = result.value ?? [];
+    for (const [day, plannedStops] of days.entries()) {
+      const number = dayNumber + 1;
+      const savedDay = current.editDays[number];
+      const stops = savedDay?.stops ?? plannedStops;
+      const pins = new Set(savedDay?.pins ?? []);
+      let dayRoutes = routes;
+      if (savedDay?.edited && stops.length) {
+        dayRoutes = await dayRouteMatrix(anchor ? [anchor, ...stops] : stops, active.local);
+        if (run !== itineraryRun) return;
+      }
+      current.editDays[number] = {stops, pins:[...pins], edited:Boolean(savedDay?.edited)};
       const item = make("li", "");
       item.id = "trip-day-" + (dayNumber + 1);
       const date = tripDate(citySettings.startDate, day);
@@ -539,6 +556,16 @@ async function showWorldDays() {
       heading.append(Object.assign(make("span", "Day " + ++dayNumber), {className:"day-number"}), city);
       item.append(heading);
       if (label) item.append(Object.assign(make("time", label), {dateTime:date.toISOString().slice(0, 10)}));
+      const {total, unknown} = activityCost(stops);
+      const currency = current.currency ?? active.chatBudget?.currency;
+      const amount = value => currency ? new Intl.NumberFormat(undefined, {style:"currency", currency}).format(value) : value.toFixed(2);
+      const budget = make("p", (currency ? amount(total) : amount(total) + " local") + " activities" +
+        (settings.cap === null ? "" : " / " + amount(settings.cap)) +
+        (unknown ? " · " + unknown + " unpriced" : ""));
+      budget.className = "day-budget";
+      item.append(budget);
+      const editor = Object.assign(make("details", ""), {className:"trip-details stop-editor", open:current.editingDay === number});
+      editor.append(make("summary", "Edit stops"));
       const notes = Object.assign(make("details", ""), {className:"trip-details"});
       notes.append(make("summary", "Transport, hours and fees"));
       if (day === 0 && route) {
@@ -559,17 +586,17 @@ async function showWorldDays() {
           notes.append(detail);
         }
       }
-      if (routeBeforeScheduling) {
+      if (routeBeforeScheduling || savedDay?.edited) {
         notes.append(make("p", "Breaks: 60 min reserved for lunch and a rest."));
         if (anchor && stops.length) {
-          const firstLeg = routes?.lookup(anchor, stops[0]);
+          const firstLeg = dayRoutes?.lookup(anchor, stops[0]);
           if (firstLeg) notes.append(make("p", anchor[0] + " → " + stops[0][0] + " · ~" +
             (firstLeg.minutes ? firstLeg.minutes + " min routed " + firstLeg.mode : "0 min (on site)") + (day === 0 && route ? " after hotel arrival" : "")));
         }
-        if (anchor && !stops.length && !(day === 0 && route)) {
+        if (anchor && !stops.length && !savedDay?.edited && !(day === 0 && route)) {
           item.append(make("p", "No first stop fits a verified route from this hotel pin. Check local bus options above or move the hotel pin."));
         }
-        if (routes && !routes.verified && candidates.length > 1) notes.append(make("small", "Route data unavailable. Additional stops held for review."));
+        if (dayRoutes && !dayRoutes.verified && candidates.length > 1) notes.append(make("small", "Route data unavailable. Travel times may be estimates."));
       }
       const stopList = Object.assign(make("ol", ""), {className:"day-stops"});
       for (const [position, stop] of stops.entries()) {
@@ -585,7 +612,7 @@ async function showWorldDays() {
           const previous = stops[position - 1];
           const routed = routedWalks.find(([a, b]) => [a,b].includes(previous[0]) && [a,b].includes(name));
           const distance = stopDistance(previous, stop);
-          const timed = routes?.lookup(previous, stop);
+          const timed = dayRoutes?.lookup(previous, stop);
           gap = timed ? "→ ~" + timed.minutes + " min " + timed.mode : routed ? "→ ~" + routed[2] + " min walk"
             : "→ ~" + Math.max(1, Math.ceil(distance * 15)) + "+ min walk (estimate)";
         }
@@ -593,6 +620,27 @@ async function showWorldDays() {
         const leg = Object.assign(make("small", gap), {className:"stop-leg"});
         if (gap) detail.append(leg);
         detail.append(link);
+        const key = stopKey(stop);
+        if (pins.has(key)) detail.append(Object.assign(make("span", "Pinned"), {className:"stop-pinned"}));
+        const options = swapOptions(stops, stop, cityStops, used, settings, date);
+        editor.append(makeStopEditor(stop, options, pins.has(key), (action, replacement) => {
+          if (current !== trip || save.disabled) return;
+          const edited = action !== "pin";
+          if (action === "pin") {
+            if (pins.has(key)) pins.delete(key);
+            else pins.add(key);
+          }
+          const nextStops = !edited ? stops : action === "remove"
+            ? stops.filter((_, index) => index !== position)
+            : stops.map((entry, index) => index === position ? replacement : entry);
+          if (replacement?.[5]?.eventDate && position !== stops.length - 1) {
+            nextStops.push(...nextStops.splice(position, 1));
+          }
+          current.editDays[number] = {stops:nextStops, pins:[...pins], edited:edited || Boolean(savedDay?.edited)};
+          current.editingDay = number;
+          persistTrip(current);
+          void showWorldDays();
+        }));
         const stopNotes = make("p", "");
         const priceLabel = meal?.eventDate
           ? (fee === 0 ? "Free admission" : `${current.currency} ${fee} listed ticket`)
@@ -609,7 +657,7 @@ async function showWorldDays() {
             (active.foodStyle === "plant-based" ? meal.vegan : meal.dish)), {className:"meal-line"}));
           stopNotes.append(make("small", "Confirm opening hours and menu."));
         }
-        if (position && current.intent?.guided && !routeBeforeScheduling && gap.includes("(estimate)")) {
+        if (position && current.intent?.guided && !dayRoutes && gap.includes("(estimate)")) {
           void updateRoutedTime(stops[position - 1], stop, leg);
         }
         if (date) {
@@ -623,10 +671,16 @@ async function showWorldDays() {
         stopList.append(detail);
       }
       if (stops.length) item.append(stopList);
+      if (stops.length) item.append(editor);
       if (notes.childElementCount > 1) item.append(notes);
       if (!stops.length && !(day === 0 && citySettings.reserveTransferDay)) item.append(make("p", result.status === "rejected" ? result.reason.message : "Open time"));
       list.append(item);
     }
+  }
+  save.disabled = false;
+  if (current.editingDay) {
+    const summary = get("#trip-day-" + current.editingDay + " .stop-editor summary");
+    summary?.focus({preventScroll:true});
   }
   if (wantsNightlife) {
     for (const [index, result] of arrivals.entries()) {
@@ -661,6 +715,25 @@ function nightlifeOptionNote(fee, cap, currency) {
   if (cap !== null && fee === null) return "Price unverified · Outside your " + budget + " daily plan";
   if (cap !== null && fee > cap) return `${currency ?? ""} ${fee} listed · Over your ${budget} daily budget`.trim();
   return "Check the event and your ride back";
+}
+
+function persistTrip(current) {
+  try {
+    storeTrip(current);
+    get("#trip-save-status").textContent = "Saved on this device";
+    get("#resume-trip").hidden = false;
+  } catch {
+    get("#trip-save-status").textContent = "Could not save in this browser. Your edits are visible for this visit.";
+  }
+}
+
+function resumeTrip(record) {
+  ++promptRun;
+  const url = new URL(location.href);
+  url.searchParams.set("saved", record.id);
+  history.replaceState(history.state, "", url);
+  render(null, {...record.plan, intent:record.intent, saved:record, hotelPins:record.hotelPins});
+  showStep("itinerary");
 }
 
 function readTripIntent(raw) {
@@ -827,6 +900,11 @@ async function runPrompt(prompt, step, guidedIntent) {
     return;
   }
   if (custom && !custom.intent) custom.intent = intent;
+  const url = new URL(location.href);
+  if (url.searchParams.has("saved")) {
+    url.searchParams.delete("saved");
+    history.replaceState(history.state, "", url);
+  }
   render(key, custom);
   get("#prompt-status").textContent = "Enter a country, region, city, or route.";
   showStep(step);
@@ -1142,6 +1220,13 @@ for (const button of document.querySelectorAll("[data-europe-profile]")) {
 }
 const sharedMode = new URLSearchParams(location.search);
 const sharedProfile = sharedMode.get("genome");
+const resume = get("#resume-trip");
+resume.hidden = !latestSavedTrip();
+resume.addEventListener("click", () => {
+  const record = latestSavedTrip();
+  if (record) resumeTrip(record);
+});
+get("#save-trip").addEventListener("click", () => persistTrip(trip));
 function welcomeWithPip() {
   const welcome = get("#pip-welcome");
   const robot = chat.querySelector(".pink-robot").cloneNode(true);
@@ -1175,7 +1260,10 @@ function openChatAfterWelcome(useKeralaExample) {
   welcomeWithPip();
 }
 get("#pip-replay").addEventListener("click", welcomeWithPip);
-if (sharedMode.get("demo") === "kerala-chat") {
+const savedPlan = savedTrip(sharedMode.get("saved"));
+if (savedPlan) {
+  resumeTrip(savedPlan);
+} else if (sharedMode.get("demo") === "kerala-chat") {
   openChatAfterWelcome(true);
 } else if (sharedProfile === "london-amsterdam") {
   profile = {themes:{nature:"love",food:"love",art:"avoid"}, skipCities:"Paris", pace:"relaxed", local:"short", intercity:"train",startDate:"2027-01-08"};

@@ -244,6 +244,17 @@ nav button[aria-pressed="true"] { background: #e0e8ff; color: #2a4682; }
 #night-out-list li + li { margin-top: 8px; }
 #night-out-list a { color: #3d296a; font-weight: 750; }
 #night-out-list small { display: block; color: #53446b; }
+.day-budget { color: var(--card-text, #483476); font-weight: 700; font-size: .88rem; }
+#trip-save-status { margin: 4px 0 10px; font-size: .88rem; }
+#trip-save-status:empty { display: none; }
+.stop-pinned {
+  display: inline-block; margin-inline-start: .45em; padding: .05em .5em;
+  border-radius: 1em; background: var(--card-accent); color: var(--card-text); font-size: .76rem;
+}
+.stop-edit-row { display: grid; gap: 5px; border-top: 1px solid var(--card-accent); padding: 8px 0; }
+.stop-edit-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.stop-edit-actions button, .stop-edit-actions select { padding: 5px 8px; font-size: .85rem; }
+.stop-edit-actions select { max-width: 100%; }
 .flight-scene { width: min(41%, 415px); height: 205px; top: 4%; right: 3%; }
 .flight-arc { inset: 42% 12% 2% 8%; border-top: 2px dashed #657da880; transform: rotate(-20deg); }
 .flight-pin { top: 25%; right: 8%; background: #bc5d74; box-shadow: 0 0 0 7px #bc5d741c; }
