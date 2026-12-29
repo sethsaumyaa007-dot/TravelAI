@@ -561,7 +561,7 @@ async function showWorldDays() {
         stopNotes.append(make("strong", name), make("small", (meal?.nightlife ? "Ticket prices vary by event" : price) + match));
         if (meal?.nightlife) {
           nightlifeScheduled = true;
-          detail.append(Object.assign(make("small", "Night out · Check events & tickets"), {className:"meal-line"}));
+          detail.append(Object.assign(make("small", "Night out · " + (meal.evening ?? "Check events & tickets")), {className:"meal-line"}));
           stopNotes.append(make("small", "Confirm the event, entry rules and a route back for your date."));
         }
         if (meal?.when) {

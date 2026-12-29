@@ -34,6 +34,8 @@ const europeCities = {
     ["Alappuzha canal-side walk", 9.4956, 76.3295, 0, "https://www.keralatourism.org/destination/alappuzha-beach/60/"],
   ],
   Kochi: [
+    ["Velocity, Marine Drive", 9.9847, 76.27541, null, "https://azzirevents.com/club/kochi/velocity-kochi",
+      {nightlife:true, evening:"DJ nights and dancing"}],
     ["Kashi Art Café", 9.9664, 76.2426, null, "https://www.thebookingadvisor.com/eat/kashi-art-cafe",
       {when:"Breakfast or late morning, around 10:00", dish:"French toast with honey or chocolate cake", vegan:"Ask staff about the café’s vegan options"}],
     ["Chinese fishing nets viewpoint", 9.9685, 76.2427, 0, "https://www.keralatourism.org/faq/what-are-the-attractions-in-kochi"],
