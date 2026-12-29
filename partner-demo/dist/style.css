@@ -315,3 +315,74 @@ nav button[aria-pressed="true"] { background: #e0e8ff; color: #2a4682; }
   .robot-guide[data-reaction="answer"] .robot-eyes,
   .robot-guide[data-reaction="answer"] .robot-torso { animation: none; }
 }
+/* Glossy pink travel guide */
+.robot-guide.pink-robot {
+  isolation: isolate; width: 108px; height: 108px; flex: 0 0 108px; color: #59263f;
+  border: 1px solid #ecccdf; border-radius: 28px;
+  background: radial-gradient(ellipse at 48% 91%, #c7548b42, transparent 45%),
+    linear-gradient(145deg, #fff2f3, #ffe1eb 50%, #ebdffd);
+}
+.pink-robot { --shell: linear-gradient(145deg, #fff0f7 2%, #fcadd1 22%, #ed72ab 57%, #a62c67 100%); }
+.pink-robot-head {
+  z-index: 3; position: absolute; inset: 13px 16px 37px 15px;
+  border-radius: 38% 37% 29% 29%; background: var(--shell);
+  box-shadow: inset 1px 2px 2px #fff9, inset -2px -4px 4px #8b22585e, 0 4px 6px #92265749;
+}
+.pink-robot-head::before {
+  content: ""; position: absolute; left: 10px; top: -8px; width: 2px; height: 12px;
+  background: #9e3568; border-radius: 8px; transform: rotate(-17deg);
+  box-shadow: 0 -2px 0 2px #f8aad2;
+}
+.pink-robot-head::after {
+  content: ""; position: absolute; right: -4px; top: 17px; width: 8px; height: 28px;
+  border-radius: 60%; background: linear-gradient(90deg,#b8457a,#ffd7e9,#b8457a);
+}
+.pink-robot-screen {
+  position: absolute; inset: 14px 8px 6px; border: 1px solid #8c3b62;
+  border-radius: 29% 28% 30% 30%; background: linear-gradient(145deg,#824667,#c66893 78%);
+  box-shadow: inset 0 3px 6px #50244284, 0 1px 1px #ffd9ed;
+}
+.pink-robot-eye {
+  position: absolute; width: 14px; height: 15px; top: 8px; left: 8px;
+  border-radius: 50%; background: radial-gradient(circle at 36% 34%,#fff 5%,transparent 13%), radial-gradient(circle,#261729 39%,#f99ac4 51%,#61314e 66%,#2e2035 73%);
+  animation: pink-blink 5.8s infinite;
+}
+.pink-robot-eye + .pink-robot-eye { left: auto; right: 8px; }
+.pink-robot-smile {
+  position: absolute; bottom: 6px; left: 50%; translate: -50% 0; width: 15px; height: 7px;
+  border-radius: 2px 2px 12px 12px; background: #38142c;
+  box-shadow: inset 0 1px #ffd7eb; transition: width .2s, height .2s;
+}
+.pink-robot-body {
+  z-index: 2; position: absolute; top: 69px; left: 40px; width: 31px; height: 21px;
+  border-radius: 10px 10px 14px 14px; background: var(--shell);
+  box-shadow: inset 0 2px #ffd9ed, 0 2px 3px #8a285c50;
+}
+.pink-robot-body::after { content: ""; position: absolute; inset: 8px 7px 5px; border-radius: 50px; background: #6e3458; }
+.pink-robot-feet {
+  position: absolute; left: 40px; bottom: 8px; width: 13px; height: 15px;
+  border-radius: 7px 7px 5px 5px; background: var(--shell); box-shadow: 17px 0 #d85b96;
+}
+.pink-robot-wave, .pink-robot-other-arm {
+  z-index: 2; position: absolute; top: 72px; width: 9px; height: 21px;
+  border-radius: 8px; background: var(--shell);
+}
+.pink-robot-wave { left: 29px; top: 59px; transform-origin: 4px 19px; rotate: -47deg; }
+.pink-robot-wave > span {
+  position: absolute; top: -6px; left: -2px; width: 12px; height: 9px;
+  border-radius: 6px 6px 4px 4px; background: #f9a5cb;
+  box-shadow: -2px -4px 0 -2px #e979ad, 2px -5px 0 -2px #ed81b5, 5px -4px 0 -2px #e979ad;
+}
+.pink-robot-other-arm { left: 72px; rotate: -24deg; }
+.pink-robot-spark { position: absolute; right: 3px; top: 0; opacity: 0; color: #a83276; font-size: 22px; }
+.pink-robot[data-reaction="wave"] .pink-robot-wave { animation: pink-wave .95s ease-in-out both; }
+.pink-robot[data-reaction="answer"] .pink-robot-head { animation: pink-nod .52s ease-out; }
+.pink-robot[data-reaction="answer"] .pink-robot-smile { width: 20px; height: 9px; }
+.pink-robot[data-reaction="answer"] .pink-robot-spark { animation: robot-spark .7s ease-out both; }
+@keyframes pink-wave { 0%,100% { rotate: -47deg; } 18%,54% { rotate: -92deg; } 36%,72% { rotate: -32deg; } }
+@keyframes pink-blink { 0%,43%,48%,100% { scale: 1 1; } 45% { scale: 1 .12; } }
+@keyframes pink-nod { 45% { transform: translateY(3px) rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .pink-robot *, .pink-robot[data-reaction] * { animation: none; transition: none; }
+  .pink-robot[data-reaction="answer"] .pink-robot-spark { opacity: 1; }
+}
