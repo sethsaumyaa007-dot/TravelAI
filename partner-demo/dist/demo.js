@@ -378,13 +378,23 @@ async function showWorldDays() {
   explanation.replaceChildren();
   list.replaceChildren();
   get("#world-loading").textContent = "Finding attractions and grouping nearby stops…";
-  const arrivals = await Promise.allSettled(current.bases.map(([city]) => {
+  const wantsNightlife = genomeThemes(settings, "love").includes("nightlife");
+  const lookupStops = city => {
     if (discovered.has(city)) return discovered.get(city);
     return discoverStops(city).then(stops => {
       discovered.set(city, stops);
       return stops;
     });
-  }));
+  };
+  const cityCoordinates = new Map((current.region?.[2] ?? []).map(([city, latitude, longitude]) =>
+    [city, {latitude, longitude}]));
+  const [attractions, nightlife] = await Promise.all([
+    Promise.allSettled(current.bases.map(async ([city]) => lookupStops(city))),
+    wantsNightlife ? Promise.allSettled(current.bases.map(([city]) => discoverNightlife(city, cityCoordinates.get(city)))) : [],
+  ]);
+  const arrivals = attractions.map((result, index) => nightlife[index]?.status === "fulfilled"
+    ? {status:"fulfilled", value:mergeNightlife(result.value ?? [], nightlife[index].value)}
+    : result);
   if (run !== itineraryRun) return;
   get("#world-note").textContent = "Activity prices are shown where published. A cap excludes stops with unknown fees. Check venue hours and ticket availability for your dates. Distances are straight-line estimates.";
   if (current.region) {
@@ -414,8 +424,12 @@ async function showWorldDays() {
     const pin = current.hotelPins?.[city] ?? (current.region?.[0] === "Kerala" ? keralaStayPins[city] : null);
     return pin ? [...pin] : null;
   });
-  const routedCandidates = arrivals.map(result => result.status === "fulfilled"
-    ? result.value.filter(stop => allowedWorldStop(stop, settings)).slice(0, 8) : []);
+  const routedCandidates = arrivals.map(result => {
+    if (result.status !== "fulfilled") return [];
+    const eligible = result.value.filter(stop => allowedWorldStop(stop, settings));
+    const clubs = eligible.filter(stop => stop[5]?.nightlife).slice(0, 3);
+    return [...clubs, ...eligible.filter(stop => !stop[5]?.nightlife)].slice(0, 8);
+  });
   if (routeBeforeScheduling) get("#world-loading").textContent = "Checking routes between stops…";
   const matrices = routeBeforeScheduling ? await Promise.all(routedCandidates.map((stops, index) => dayRouteMatrix(anchors[index] ? [anchors[index], ...stops] : stops, active.local))) : [];
   if (run !== itineraryRun) return;
@@ -588,8 +602,10 @@ async function showWorldDays() {
       list.append(item);
     }
   }
-  get("#world-loading").textContent = !nightlifeScheduled && genomeThemes(settings, "love").includes("nightlife")
-    ? "No club stop fit this plan. Try a nearby nightlife city or check your budget and travel preferences."
+  get("#world-loading").textContent = !nightlifeScheduled && wantsNightlife
+    ? nightlife.some(result => result.status === "rejected")
+      ? "Some nightlife listings could not be loaded. Try planning again."
+      : "No mapped club fit this route, budget and travel preferences."
     : "";
   explanation.append(make("p", extraDays
     ? "Suggested duration with these same cities: " + (current.days + extraDays) + " days. This fits the additional known stops that match your priorities."
@@ -651,6 +667,14 @@ async function researchRegion(region, intent) {
     [city, await discoverStops(city, {latitude, longitude})]));
   const research = new Map(results.filter(result => result.status === "fulfilled").map(result => result.value));
   for (const [city, stops] of research) discovered.set(city, stops);
+  if (!genomeThemes(settings, "love").includes("nightlife")) return research;
+  const nightlife = await Promise.allSettled(cities.slice(0, 4).map(async ([city, latitude, longitude]) =>
+    [city, await discoverNightlife(city, {latitude, longitude})]));
+  for (const result of nightlife) {
+    if (result.status !== "fulfilled") continue;
+    const [city, venues] = result.value;
+    research.set(city, mergeNightlife(research.get(city) ?? europeCities[city] ?? [], venues));
+  }
   return research;
 }
 
@@ -721,7 +745,7 @@ async function runPrompt(prompt, step, guidedIntent) {
         get("#prompt-status").textContent = "Several regions have that name. Add the country after a comma.";
         return;
       }
-      if (!matches.length && custom) {
+      if (!matches.length && custom && !genomeThemes(tripProfile(intent), "love").includes("nightlife")) {
         const [city] = custom.bases[0];
         if (!discovered.has(city)) discovered.set(city, await discoverStops(city));
         if (run !== promptRun) return;

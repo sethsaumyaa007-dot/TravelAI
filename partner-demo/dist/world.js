@@ -191,18 +191,83 @@ function pickRegionCities(cities, days, settings, cap) {
   return selected.map(city => city[0]);
 }
 
-async function readTravelJson(url) {
-  const response = await fetch(url, {signal: AbortSignal.timeout(18000)});
+async function readTravelJson(url, timeout = 18000) {
+  const response = await fetch(url, {signal: AbortSignal.timeout(timeout)});
   if (!response.ok) throw new Error("Destination data is temporarily unavailable.");
   return response.json();
 }
 
-async function discoverStops(name, coordinates) {
-  if (Object.hasOwn(europeCities, name)) return europeCities[name];
+async function findCityCoordinates(name) {
   const geo = new URL("https://geocoding-api.open-meteo.com/v1/search");
   geo.search = new URLSearchParams({name, count: 5, language: "en"});
-  const city = coordinates ?? (await readTravelJson(geo)).results?.find(result => result.feature_code?.startsWith("PPL"));
+  const city = (await readTravelJson(geo)).results?.find(result => result.feature_code?.startsWith("PPL"));
   if (!city) throw new Error(`No city matched “${name}”. Try a nearby city or town.`);
+  return city;
+}
+
+const nightlifeLookups = new Map();
+async function wikipediaNightlife(name, center) {
+  const url = new URL("https://en.wikipedia.org/w/api.php");
+  url.search = new URLSearchParams({
+    action:"query", generator:"search", gsrsearch:`nightclub nearcoord:10km,${center[1]},${center[2]}`,
+    gsrlimit:35, prop:"coordinates|extracts", exintro:1, explaintext:1, format:"json", origin:"*",
+  });
+  const result = await readTravelJson(url, 6500);
+  return Object.values(result.query?.pages ?? {}).flatMap(page => {
+    const point = page.coordinates?.[0];
+    if (!point || !Number.isFinite(point.lat) || !Number.isFinite(point.lon)) return [];
+    const intro = page.extract?.slice(0, 320) ?? "";
+    if (!/\bis (?:an? |the )?[^.!?]{0,65}\b(?:night\s*club|discotheque)\b/i.test(intro) ||
+        /\b(?:former|permanently closed|defunct)\b/i.test(intro)) return [];
+    const stop = [page.title, point.lat, point.lon, null, `https://en.wikipedia.org/?curid=${page.pageid}`,
+      {nightlife:true, evening:`Nightclub near ${name} · Check local listings`}];
+    return stopDistance(stop, center) <= 10 ? [stop] : [];
+  });
+}
+
+async function discoverNightlife(name, coordinates) {
+  const city = coordinates ?? await findCityCoordinates(name);
+  const {latitude, longitude} = city;
+  const key = latitude.toFixed(3) + "," + longitude.toFixed(3);
+  if (!nightlifeLookups.has(key)) {
+    const url = new URL("https://overpass.kumi.systems/api/interpreter");
+    url.searchParams.set("data", `[out:json][timeout:12];nwr(around:10000,${latitude},${longitude})["amenity"="nightclub"]["name"];out center 35;`);
+    const mapped = readTravelJson(url, 5500).then(result => {
+      const venues = result.elements.flatMap(item => {
+        const name = item.tags?.name?.trim();
+        const lat = item.lat ?? item.center?.lat;
+        const lon = item.lon ?? item.center?.lon;
+        if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) return [];
+        return [[name, lat, lon, null, `https://www.openstreetmap.org/${item.type}/${item.id}`,
+          {nightlife:true, evening:"Nightclub · Check local listings"}]];
+      });
+      return venues;
+    });
+    const center = ["", latitude, longitude];
+    nightlifeLookups.set(key, Promise.allSettled([mapped, wikipediaNightlife(name, center)]).then(([map, wiki]) => {
+      const venues = mergeNightlife(map.value ?? [], wiki.value ?? []);
+      if (!venues.length && map.status === "rejected") throw map.reason;
+      return venues.sort((a, b) => stopDistance(a, center) - stopDistance(b, center)).slice(0, 8);
+    }).catch(error => {
+      nightlifeLookups.delete(key);
+      throw error;
+    }));
+  }
+  return nightlifeLookups.get(key);
+}
+
+function mergeNightlife(stops, venues) {
+  const merged = [...stops];
+  for (const venue of venues) {
+    if (!merged.some(stop => stop[0].toLowerCase() === venue[0].toLowerCase() ||
+      (stop[5]?.nightlife && stopDistance(stop, venue) < 0.035))) merged.push(venue);
+  }
+  return merged;
+}
+
+async function discoverStops(name, coordinates) {
+  if (Object.hasOwn(europeCities, name)) return europeCities[name];
+  const city = coordinates ?? await findCityCoordinates(name);
   const wiki = new URL("https://en.wikipedia.org/w/api.php");
   wiki.search = new URLSearchParams({
     action: "query", list: "geosearch", gscoord: `${city.latitude}|${city.longitude}`,
