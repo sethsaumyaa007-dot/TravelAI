@@ -322,7 +322,14 @@ nav button[aria-pressed="true"] { background: #e0e8ff; color: #2a4682; }
   background: radial-gradient(ellipse at 48% 91%, #c7548b42, transparent 45%),
     linear-gradient(145deg, #fff2f3, #ffe1eb 50%, #ebdffd);
 }
-.pink-robot { --shell: linear-gradient(145deg, #fff0f7 2%, #fcadd1 22%, #ed72ab 57%, #a62c67 100%); }
+.pink-robot {
+  --shell: radial-gradient(ellipse at 29% 18%, #fff8fc, #ffb0d5 27%, #ed73ac 58%, #a62c67 100%);
+  --limb: linear-gradient(105deg, #ffdaed 4%, #f798c4 33%, #da569b 68%, #9d2f68 100%);
+}
+.pink-robot::before {
+  content: ""; position: absolute; inset: auto 19% 5px; height: 11px;
+  border-radius: 50%; background: radial-gradient(ellipse, #74245070, transparent 72%);
+}
 .pink-robot-head {
   z-index: 3; position: absolute; inset: 13px 16px 37px 15px;
   border-radius: 38% 37% 29% 29%; background: var(--shell);
@@ -354,18 +361,26 @@ nav button[aria-pressed="true"] { background: #e0e8ff; color: #2a4682; }
   box-shadow: inset 0 1px #ffd7eb; transition: width .2s, height .2s;
 }
 .pink-robot-body {
-  z-index: 2; position: absolute; top: 69px; left: 40px; width: 31px; height: 21px;
-  border-radius: 10px 10px 14px 14px; background: var(--shell);
-  box-shadow: inset 0 2px #ffd9ed, 0 2px 3px #8a285c50;
+  z-index: 2; position: absolute; top: 66px; left: 34px; width: 41px; height: 28px;
+  border-radius: 46% 42% 48% 43%; background: var(--shell);
+  box-shadow: inset 2px 2px 3px #fff8, inset -3px -4px 5px #70184f70, 0 3px 4px #8a285c60;
 }
-.pink-robot-body::after { content: ""; position: absolute; inset: 8px 7px 5px; border-radius: 50px; background: #6e3458; }
-.pink-robot-feet {
-  position: absolute; left: 40px; bottom: 8px; width: 13px; height: 15px;
-  border-radius: 7px 7px 5px 5px; background: var(--shell); box-shadow: 17px 0 #d85b96;
+.pink-robot-body::after {
+  content: ""; position: absolute; inset: 9px 10px 6px; border-radius: 48%;
+  background: radial-gradient(circle at 42% 40%, #fff6dd 0 12%, #ffa8d5 20%, #663354 53%);
+  box-shadow: inset 0 1px 3px #40182e, 0 1px 1px #ffbad9;
 }
+.pink-robot-feet { position: absolute; left: 35px; bottom: 7px; width: 38px; height: 16px; }
+.pink-robot-feet::before, .pink-robot-feet::after {
+  content: ""; position: absolute; bottom: 0; width: 16px; height: 15px;
+  border-radius: 55% 44% 40% 35%; background: var(--limb);
+  box-shadow: inset 0 -3px 3px #87245683, 0 2px 3px #69244e55;
+}
+.pink-robot-feet::before { left: 0; transform: rotate(-9deg); }
+.pink-robot-feet::after { right: 0; transform: rotate(9deg); }
 .pink-robot-wave, .pink-robot-other-arm {
   z-index: 2; position: absolute; top: 72px; width: 9px; height: 21px;
-  border-radius: 8px; background: var(--shell);
+  border-radius: 8px; background: var(--limb); box-shadow: inset 0 -3px 3px #81245780, 1px 2px 3px #8a285c50;
 }
 .pink-robot-wave { left: 29px; top: 59px; transform-origin: 4px 19px; rotate: -47deg; }
 .pink-robot-wave > span {
