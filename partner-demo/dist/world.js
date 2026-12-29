@@ -28,10 +28,11 @@ const europeCities = {
     ["Alappuzha canal-side walk", 9.4956, 76.3295, 0, "https://www.keralatourism.org/destination/alappuzha-beach/60/"],
   ],
   Kochi: [
+    ["Kashi Art Café", 9.9664, 76.2426, null, "https://tripscircle.com/places/kashi-art-cafe-kochi/"],
     ["Chinese fishing nets viewpoint", 9.9685, 76.2427, 0, "https://www.keralatourism.org/faq/what-are-the-attractions-in-kochi"],
     ["St. Francis Church exterior", 9.9658, 76.2407, 0],
     ["Fort Kochi waterfront", 9.9666, 76.2394, 0],
-    ["Jew Town lanes", 9.9574, 76.2595, 0, "https://www.keralatourism.org/destination/jew-street-fort-kochi/215/"],
+    ["Jew Town spice shops and lanes", 9.9574, 76.2595, 0, "https://www.keralatourism.org/destination/jew-street-fort-kochi/215/"],
     ["Mattancherry Palace", 9.9576, 76.2591, 5, "https://shop.museumsofindia.org/node/320"],
     ["Santa Cruz Cathedral Basilica exterior", 9.9647, 76.2421, 0],
   ],
@@ -123,7 +124,7 @@ const travelThemes = {
   art: /museum|louvre|gallery|arts and sciences|museu|museo/i,
   history: /palace|cathedral|notre.dame|panthéon|memorial|tower|kerk|reichstag|arc de triomf/i,
   nature: /garden|park|parc|river|canal|waterfront|beach|viewpoint|lake|tea hills|backwaters/i,
-  food: /market|mercat|mercado|food hall/i,
+  food: /market|mercat|mercado|\bfood\b|\bfoodie\b|café|cafe|restaurant|street eats|dining|cuisine|seafood|spice shops/i,
 };
 
 function matchesTheme(stop, theme) {

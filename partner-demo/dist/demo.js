@@ -53,6 +53,7 @@ const routedWalks = [
   ["St. Francis Church exterior", "Fort Kochi waterfront", 7, 0.548],
   ["Chinese fishing nets viewpoint", "Fort Kochi waterfront", 9, 0.676],
   ["Mattancherry Palace", "Jew Town lanes", 3, 0.239],
+  ["Mattancherry Palace", "Jew Town spice shops and lanes", 3, 0.239],
   ["Alappuzha Lighthouse", "Alappuzha Beach promenade", 6, 0.458],
 ];
 
@@ -524,7 +525,7 @@ async function showWorldDays() {
         link.href = source ?? `https://www.openstreetmap.org/?mlat=${stop[1]}&mlon=${stop[2]}#map=17/${stop[1]}/${stop[2]}`;
         link.target = "_blank";
         link.rel = "noopener";
-        const price = fee === 0 ? "Public outdoor stop" : fee === null ? "Admission price unverified" : `${current.currency ?? ""} ${fee} published adult admission`;
+        const price = fee === 0 ? "Public outdoor stop" : fee === null ? (/café|cafe|restaurant/i.test(name) ? "Menu prices unverified" : "Admission price unverified") : `${current.currency ?? ""} ${fee} published adult admission`;
         let gap = "";
         if (position) {
           const previous = stops[position - 1];
