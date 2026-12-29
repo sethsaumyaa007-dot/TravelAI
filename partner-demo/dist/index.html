@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Explore TravelAI with two sample trips, hotel review, and intercity transport comparisons.">
+  <title>TravelAI · Partner demo</title>
+  <link rel="stylesheet" href="./style.css?v=kerala-share">
+  <script src="./world.js?v=kerala-share" defer></script>
+  <script src="./demo.js?v=kerala-share" defer></script>
+</head>
+<body>
+  <header class="mast">
+    <a class="brand" href="./">Travel<span>AI</span></a>
+    <a class="contact" href="mailto:avyria.ai@gmail.com?subject=TravelAI%20partnership">Partner contact</a>
+  </header>
+  <main>
+    <section class="intro">
+
+      <h1>Where to <em>next?</em></h1>
+      <p>Describe your trip. TravelAI finds places that fit how you like to travel.</p>
+      <div class="flight-scene" aria-hidden="true">
+        <span class="sky-cloud cloud-high"></span><span class="sky-cloud cloud-low"></span>
+        <div class="flight-arc"></div><span class="flight-pin"></span>
+        <span class="flight-plane plane-coral"><span class="plane-tail"></span><span class="plane-body"><span class="plane-windows"></span></span></span>
+        <span class="flight-plane plane-blue"><span class="plane-tail"></span><span class="plane-body"><span class="plane-windows"></span></span></span>
+      </div>
+    </section>
+    <section class="planner" aria-label="Trip dashboard">
+      <nav id="steps" aria-label="Trip workflow">
+        <button type="button" data-step="prompt" aria-pressed="true">Prompt</button>
+        <button type="button" data-step="genome" aria-pressed="false">Traveler Genome</button>
+        <button type="button" data-step="itinerary" aria-pressed="false">Itinerary</button>
+        <button type="button" data-step="hotels" aria-pressed="false">Hotels</button>
+        <button type="button" data-step="transfers" aria-pressed="false">Transfers</button>
+      </nav>
+      <section id="prompt" class="panel">
+        <form>
+          <label for="trip-prompt">Describe your trip</label>
+          <div class="input-row"><input id="trip-prompt" value="Full Kerala tour" required maxlength="1000"><button type="submit" class="primary">Plan trip <span aria-hidden="true">↗</span></button></div>
+        </form>
+        <div class="examples" aria-label="Sample trips">
+          <button type="button" id="trip-chat-open">Chat to plan a trip</button>
+          <button type="button" id="kerala-chat-open">Plan Kerala with me</button>
+          <button type="button" data-example="japan">Tokyo, Kyoto and Osaka</button>
+          <button type="button" id="europe-example">Europe tour</button>
+          <button type="button" data-europe-profile="culture">Europe · Art and history</button>
+<button type="button" data-europe-profile="outdoors">Europe · Parks and markets</button>
+<button type="button" id="spain-example">Spain tour</button>
+        </div>
+        <section id="kerala-chat" class="trip-chat" aria-label="Trip planning chat" hidden>
+          <div class="chat-guide">
+            <span class="robot-guide" aria-hidden="true"><span class="robot-pack"></span><span class="robot-arm"></span><span class="robot-spark">✧</span><span class="robot-face"><span></span></span></span>
+            <h3>Your travel guide</h3>
+          </div>
+          <div id="chat-turns" aria-live="polite"></div>
+          <div id="chat-options" class="examples"></div>
+        </section>
+        <p id="prompt-status" role="status">Enter a country, region, city, or route. Try Spain tour for 9 days.</p>
+      </section>
+      <section id="genome" class="panel" hidden>
+        <h2>Traveler Genome</h2>
+        <p class="muted">Tell TravelAI what you seek out and what you skip. These preferences are saved in this browser.</p>
+        <form id="genome-form">
+          <div class="preferences">
+<label>Art and museums<select data-theme="art"><option value="">Neutral</option><option value="love">Prioritize</option><option value="avoid">Prefer less</option><option value="block">Deal-breaker</option></select></label>
+<label>History and architecture<select data-theme="history"><option value="">Neutral</option><option value="love">Prioritize</option><option value="avoid">Prefer less</option><option value="block">Deal-breaker</option></select></label>
+<label>Parks and waterfronts<select data-theme="nature"><option value="">Neutral</option><option value="love">Prioritize</option><option value="avoid">Prefer less</option><option value="block">Deal-breaker</option></select></label>
+<label>Markets and food<select data-theme="food"><option value="">Neutral</option><option value="love">Prioritize</option><option value="avoid">Prefer less</option><option value="block">Deal-breaker</option></select></label>
+<label>Cities to skip on automatic tours<input id="genome-skip" maxlength="240" placeholder="Paris, Berlin"></label>
+            <label for="hotel-budget">Hotel budget per night <span id="budget-currency"></span>
+              <input id="hotel-budget" type="number" min="1" max="1000000" step="1" placeholder="No limit set">
+            </label>
+            <label id="activity-budget-label" for="activity-budget"><span id="activity-budget-title">Activities per person, per day (INR)</span>
+              <input id="activity-budget" type="number" min="0" max="1000000" step="1" placeholder="No limit set">
+            </label>
+            <label for="local-mode">Getting around each city
+              <select id="local-mode"><option value="either">Walking or transit</option><option value="walk">Prefer walking</option><option value="transit">Prefer public transit</option><option value="transit-only">Public transit only (walking allowed)</option><option value="short">Keep walking short</option></select>
+            </label>
+            <label for="intercity-mode">Preferred intercity transport
+              <select id="intercity-mode"><option value="fastest">Shortest shown journey</option><option value="train">Train</option><option value="bus">Bus</option><option value="car">Car</option><option value="flight">Flight</option></select>
+            </label>
+            <label for="trip-start">Trip start date<input id="trip-start" type="date"></label>
+            <label for="pace">Daily pace
+              <select id="pace"><option value="balanced">Balanced</option><option value="relaxed">Relaxed</option><option value="packed">Full days</option></select>
+            </label>
+          </div>
+          <button type="submit" class="primary">Apply preferences and view itinerary</button>
+        </form>
+      </section>
+      <section id="itinerary" class="panel" hidden>
+        <h2 id="trip-title"></h2>
+        <p id="trip-summary" class="muted"></p>
+        <p id="profile-summary"></p>
+        <ol id="bases" class="bases"></ol>
+        <section id="world-days" hidden>
+          <h3>Day-by-day itinerary</h3>
+          <p id="world-note" class="muted"></p>
+          <div id="genome-explanation" aria-live="polite"></div>
+          <ol id="world-day-list" class="daily-plan" aria-live="polite"></ol>
+        </section>
+        <section id="kerala-days" hidden>
+          <section id="route-console" aria-labelledby="route-console-title">
+            <div class="console-heading">
+              <h3 id="route-console-title">Kerala route explorer</h3>
+              <div class="console-presets">
+                <button type="button" id="console-easy">Short walks</button>
+                <button type="button" id="console-full">Full days</button>
+              </div>
+            </div>
+            <div class="console-controls">
+              <label for="console-budget">Daily activity limit <output id="console-limit"></output>
+                <input id="console-budget" type="range" min="0" max="500" step="5" value="25">
+              </label>
+              <label for="console-day">Explore a day <select id="console-day"></select></label>
+            </div>
+            <dl id="console-stats" class="console-stats" aria-live="polite"></dl>
+            <ol id="console-stops" class="console-stops" aria-live="polite"></ol>
+            <p class="muted">Listed activity fees in INR. Walking times appear where a route is available.</p>
+          </section>
+          <h3>Day-by-day plan</h3>
+          <p class="muted">Listed fees use Indian adult rates where applicable. A private boat counts at its full price. Hotels, food and transfers are separate. Hours are local and recurring. Walking times are Valhalla estimates between mapped stops and exclude time inside venues.</p>
+          <p class="muted">Set an activity cap to skip stops with unverified prices. Short walks skip extended walks and stairs where flagged, and only add another stop when a routed leg is five minutes or less. <a href="https://valhalla.github.io/valhalla/" target="_blank" rel="noopener">Valhalla routing</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></p>
+          <ol id="daily-plan" class="daily-plan"></ol>
+          <details id="comparison">
+            <summary>Compare two Kerala plans</summary>
+            <div class="comparison" id="plan-comparison"></div>
+          </details>
+        </section>
+        <button type="button" class="primary" id="approve">Approve itinerary and view hotels</button>
+      </section>
+      <section id="hotels" class="panel" hidden>
+        <h2>Hotels and booking review</h2>
+        <p class="muted">Sample room quote. Live supplier access is pending.</p>
+        <label for="base-choice">Stay in</label>
+        <select id="base-choice"></select>
+        <div id="room"></div>
+        <button type="button" id="review-room">Review room and payment</button>
+        <div id="review" hidden></div>
+      </section>
+      <section id="transfers" class="panel" hidden>
+        <h2>Compare transfers</h2>
+        <p class="muted">Illustrative journey durations. Live timetables, seats, and fares require a supplier connection.</p>
+        <div class="table-scroll" role="region" aria-label="Transfer table" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Journey</th><th scope="col">Train</th><th scope="col">Bus</th><th scope="col">Car</th><th scope="col">Suggested</th></tr></thead>
+            <tbody id="legs"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+  <footer><span>TravelAI · Interactive preview</span><a href="mailto:avyria.ai@gmail.com?subject=TravelAI%20partnership">Email TravelAI</a></footer>
+</body>
+</html>
