@@ -5,6 +5,8 @@ const amsterdamGuide = "https://www.iamsterdam.com/en/explore/neighbourhoods/cen
 const berlinGuide = "https://www.visitberlin.de/en/low-budget-sightseeing-berlin";
 const europeCities = {
   Munnar: [
+    ["Hillview Munnar restaurant", 10.0699495, 77.0611169, null, "https://www.tripadvisor.com/Restaurant_Review-g303881-d6665458-Reviews-Hotel_Hillview_Munnar_Restaurant-Munnar_Idukki_District_Kerala.html",
+      {when:"Lunch, around 13:00", dish:"Ask for the local lunch menu, or try kadai vegetables", vegan:"Ask for kadai vegetables prepared without dairy or ghee"}],
     ["Blossom International Park", 10.0688, 77.0640, null, "https://idukki.nic.in/en/tourist-place/munnar/"],
     ["Pothamedu tea hills viewpoint", 10.0558, 77.0621, 0, "https://www.keralatourism.org/destination/pothamedu-idukki/207/"],
     ["Echo Point lakeside", 10.1235, 77.1644, null, "https://www.keralatourism.org/faq/kerala-photography-spots-viewpoints-in-hills-and-beaches"],
@@ -15,12 +17,16 @@ const europeCities = {
     ["Mattupetty Dam and lake viewpoint", 10.1061, 77.1238, 0, "https://www.keralatourism.org/destination/mattupetty-munnar/359/"],
   ],
   Varkala: [
+    ["Darjeeling Cafe", 8.74024, 76.69972, null, "https://www.vogue.in/culture-and-living/content/best-restaurants-in-varkala-cafes-shacks-beach-town",
+      {when:"Breakfast, around 09:30", dish:"Masala dosa, or banana-leaf fish if you go for a later meal", vegan:"Ask for masala dosa prepared without ghee and check the chutneys"}],
     ["Varkala Cliff viewpoint", 8.7373, 76.7020, 0, "https://www.keralatourism.org/destination/varkala-beach/328/"],
     ["Papanasam Beach", 8.7354, 76.7038, 0, "https://www.keralatourism.org/destination/varkala-beach/328/"],
     ["Kappil Beach", 8.7805, 76.6717, 0, "https://www.keralatourism.org/varkala/kappil-lake.php"],
     ["Kappil Lake viewpoint", 8.7781, 76.6788, 0, "https://www.keralatourism.org/varkala/kappil-lake.php"],
   ],
   Alappuzha: [
+    ["Cafe Catamaran", 9.5008128, 76.3161761, null, "https://www.cafecatamaran.com/",
+      {when:"Late lunch, around 14:00", dish:"Seafood chowder or a fresh juice", vegan:"Ask which vegetable dishes can be made without dairy"}],
     ["Alappuzha Beach promenade", 9.4920, 76.3176, 0, "https://www.keralatourism.org/destination/alappuzha-beach/60/"],
     ["Alappuzha Lighthouse", 9.4919, 76.3211, 11.8, "https://lighthouse.nic.in/eticket/assets/pdf/List_of_Lighthouses_with_Visitor_Timing.pdf#page=5"],
     ["Vijaya Beach Park", 9.4955, 76.3174, null, "https://www.keralatourism.org/destination/vijaya-beach-park-alappuzha/61/"],
@@ -28,7 +34,8 @@ const europeCities = {
     ["Alappuzha canal-side walk", 9.4956, 76.3295, 0, "https://www.keralatourism.org/destination/alappuzha-beach/60/"],
   ],
   Kochi: [
-    ["Kashi Art Café", 9.9664, 76.2426, null, "https://tripscircle.com/places/kashi-art-cafe-kochi/"],
+    ["Kashi Art Café", 9.9664, 76.2426, null, "https://www.thebookingadvisor.com/eat/kashi-art-cafe",
+      {when:"Breakfast or late morning, around 10:00", dish:"French toast with honey or chocolate cake", vegan:"Ask staff about the café’s vegan options"}],
     ["Chinese fishing nets viewpoint", 9.9685, 76.2427, 0, "https://www.keralatourism.org/faq/what-are-the-attractions-in-kochi"],
     ["St. Francis Church exterior", 9.9658, 76.2407, 0],
     ["Fort Kochi waterfront", 9.9666, 76.2394, 0],
@@ -141,6 +148,7 @@ function stopMatches(stop, settings, level) {
 }
 
 function allowedWorldStop(stop, settings) {
+  if (stop[5]?.when && !genomeThemes(settings, "love").includes("food")) return false;
   return !stopMatches(stop, settings, "block") &&
     (settings.cap === null || (stop[3] !== null && stop[3] <= settings.cap));
 }
@@ -322,6 +330,7 @@ async function dayRouteMatrix(stops, local) {
     return (await routedDayCache.get(url.href))?.sources_to_targets ?? null;
   }));
   const lookup = (from, to) => {
+    if (from[1] === to[1] && from[2] === to[2]) return {minutes:0, mode:"walk"};
     const row = stops.indexOf(from);
     const col = stops.indexOf(to);
     for (const [index, matrix] of matrices.entries()) {
@@ -359,6 +368,7 @@ function scheduleWorldDays(stops, count, settings) {
       const previous = selected.at(-1) ?? settings.anchor;
       const next = remaining.findIndex(stop =>
         openingOn(stop, date) !== "Closed" &&
+        (!stop[5]?.when || !selected.some(visit => visit[5]?.when)) &&
         (!(settings.transfer && day === 0 && settings.outdoorArrival) || stop[3] === 0) &&
         (!settings.routes || (selected.length + 1) * 50 + routedMinutes +
           (previous ? settings.routes.lookup(previous, stop)?.minutes ?? Infinity : 0) <= available) &&

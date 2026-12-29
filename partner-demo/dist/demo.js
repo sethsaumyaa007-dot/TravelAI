@@ -511,7 +511,7 @@ async function showWorldDays() {
         if (anchor && stops.length) {
           const firstLeg = routes?.lookup(anchor, stops[0]);
           if (firstLeg) item.append(make("p", anchor[0] + " → " + stops[0][0] + " · ~" +
-            firstLeg.minutes + " min routed " + firstLeg.mode + (day === 0 && route ? " after hotel arrival" : "")));
+            (firstLeg.minutes ? firstLeg.minutes + " min routed " + firstLeg.mode : "0 min (on site)") + (day === 0 && route ? " after hotel arrival" : "")));
         }
         if (anchor && !stops.length && !(day === 0 && route)) {
           item.append(make("p", "No first stop fits a verified route from this hotel pin. Check local bus options above or move the hotel pin."));
@@ -519,7 +519,7 @@ async function showWorldDays() {
         if (routes && !routes.verified && candidates.length > 1) item.append(make("small", "Route data unavailable. Additional stops held for review."));
       }
       for (const [position, stop] of stops.entries()) {
-        const [name, , , fee, source] = stop;
+        const [name, , , fee, source, meal] = stop;
         const detail = make("p", "");
         const link = make("a", name);
         link.href = source ?? `https://www.openstreetmap.org/?mlat=${stop[1]}&mlon=${stop[2]}#map=17/${stop[1]}/${stop[2]}`;
@@ -538,6 +538,10 @@ async function showWorldDays() {
         const match = stopMatches(stop, settings, "love") ? " · Matches your interests" : stopMatches(stop, settings, "avoid") ? " · Lower priority for you" : "";
         const stopNote = make("small", price + gap + match);
         detail.append(link, stopNote);
+        if (meal?.when) {
+          detail.append(make("small", "Suggested meal stop: " + meal.when + ". Confirm opening hours and menu."));
+          detail.append(make("small", "What to try: " + (active.foodStyle === "plant-based" ? meal.vegan : meal.dish) + "."));
+        }
         if (position && current.intent?.guided && !routeBeforeScheduling && !gap.includes("routed walk")) {
           void updateRoutedTime(stops[position - 1], stop, stopNote, price, match);
         }
@@ -585,6 +589,7 @@ function readTripIntent(raw) {
   if (/\b(?:short walks?|minimal walking|less walking)\b/i.test(text)) overrides.local = "short";
   if (/\b(?:by train|prefer trains?|train only)\b/i.test(text)) overrides.intercity = "train";
   if (/\b(?:public transit only|public transport only|no taxis|no cars)\b/i.test(text)) overrides.local = "transit-only";
+  if (/\b(?:plant.based|vegan|vegetarian|no meat|no seafood)\b/i.test(text)) overrides.foodStyle = "plant-based";
   const start = /\b\d{4}-\d{2}-\d{2}\b/.exec(text)?.[0];
   if (tripDate(start, 0)?.toISOString().slice(0, 10) === start && start) overrides.startDate = start;
   return {query: destination + (duration ? " for " + duration[1] + " days" : ""), themes, overrides};
@@ -961,7 +966,7 @@ function askBudget(destination, dates, example) {
       const focus = /tea|hill/i.test(interests) && !/beach|backwater/i.test(interests) ? "hills"
         : /beach|backwater/i.test(interests) && !/tea|hill/i.test(interests) ? "coast" : "mix";
       runPrompt(query, "itinerary", {query, themes:details.themes, overrides, fullerDays:true, guided:kerala, focus});
-    }, example ? "I love beaches, backwaters and tea hills. Public transit only, no taxis." : "");
+    }, example ? "I love beaches, backwaters, tea hills and local food. Public transit only, no taxis." : "");
   }, example ? "No limit for this trial" : "");
 }
 get("#trip-chat-open").addEventListener("click", startTripChat);
