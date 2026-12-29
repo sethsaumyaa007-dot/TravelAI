@@ -1014,7 +1014,7 @@ function welcomeWithPip() {
   const welcome = get("#pip-welcome");
   const robot = chat.querySelector(".pink-robot").cloneNode(true);
   robot.dataset.reaction = "wave";
-  welcome.querySelector(".pip-welcome-robot").append(robot);
+  welcome.querySelector(".pip-welcome-robot").replaceChildren(robot);
   const skip = welcome.querySelector("button");
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
   let timer;
@@ -1023,21 +1023,18 @@ function welcomeWithPip() {
     if (welcome.dataset.departing) return;
     welcome.dataset.departing = "true";
     if (reduceMotion.matches) welcome.close();
-    else {
-      welcome.addEventListener("animationend", event => {
-        if (event.target === welcome) welcome.close();
-      });
-      setTimeout(() => welcome.close(), 500);
-    }
+    else setTimeout(() => welcome.close(), 430);
   }
-  skip.addEventListener("click", reveal);
-  welcome.addEventListener("cancel", event => {
+  skip.onclick = reveal;
+  welcome.oncancel = event => {
     event.preventDefault();
     reveal();
-  });
+  };
+  delete welcome.dataset.departing;
   welcome.showModal();
-  timer = setTimeout(reveal, 2400);
+  timer = setTimeout(reveal, 3600);
 }
+get("#pip-replay").addEventListener("click", welcomeWithPip);
 if (sharedMode.get("demo") === "kerala-chat") {
   showStep("prompt");
   startTripChat(true);
@@ -1047,3 +1044,4 @@ if (sharedMode.get("demo") === "kerala-chat") {
   runPrompt("London → Amsterdam for 10 days", "itinerary", {query:"London → Amsterdam for 10 days",themes:{},overrides:{},fullerDays:true});
 } else if (Object.hasOwn(demoProfiles, sharedProfile)) runEuropeExample(sharedProfile);
 else if (sharedTour && sharedTour.length <= 1000) runPrompt(sharedTour, "itinerary");
+else welcomeWithPip();
