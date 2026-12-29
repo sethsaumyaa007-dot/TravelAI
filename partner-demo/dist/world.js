@@ -71,6 +71,8 @@ const europeCities = {
     ["City of Arts and Sciences exterior", 39.4542, -0.3507, 0],
   ],
   London: [
+    ["fabric", 51.51958, -0.10248, null, "https://www.fabriclondon.com/", {nightlife:true}],
+    ["Ministry of Sound", 51.4982, -0.0995, null, "https://ministryofsound.com/", {nightlife:true}],
     ["Southwark Cathedral exterior", 51.5061, -0.0896, 0, "https://cathedral.southwark.anglican.org/visiting/"],
     ["Borough Market", 51.5055, -0.0910, 0, "https://boroughmarket.org.uk/"],
     ["Hyde Park", 51.5073, -0.1657, 0, "https://www.royalparks.org.uk/visit/parks/hyde-park"],
@@ -128,6 +130,7 @@ function findRegion(name) {
 }
 
 const travelThemes = {
+  nightlife: /night\s*clubs?|\bclubs?\b|clubbin(?:g)?|night\s*life|part(?:y|ies|ying)|\braves?\b|dj sets?|dance floors?/i,
   art: /museum|louvre|gallery|arts and sciences|museu|museo/i,
   history: /architectur|palace|cathedral|notre.dame|panthéon|memorial|tower|kerk|reichstag|arc de triomf/i,
   nature: /garden|park|parc|river|canal|waterfront|beach|viewpoint|lake|tea hills|backwaters/i,
@@ -135,6 +138,7 @@ const travelThemes = {
 };
 
 function matchesTheme(stop, theme) {
+  if (theme === "nightlife") return Boolean(stop[5]?.nightlife);
   return travelThemes[theme]?.test(stop[0]) ?? false;
 }
 
@@ -148,6 +152,7 @@ function stopMatches(stop, settings, level) {
 }
 
 function allowedWorldStop(stop, settings) {
+  if (stop[5]?.nightlife && !genomeThemes(settings, "love").includes("nightlife")) return false;
   if (stop[5]?.when && !genomeThemes(settings, "love").includes("food")) return false;
   return !stopMatches(stop, settings, "block") &&
     (settings.cap === null || (stop[3] !== null && stop[3] <= settings.cap));
@@ -204,10 +209,11 @@ async function discoverStops(name, coordinates) {
   const entries = (await readTravelJson(wiki)).query?.geosearch ?? [];
   const exterior = /\b(?:square|plaza|bridge|promenade|boulevard)\b/i;
   const landmark = /\b(?:park|garden|museum|palace|castle|tower|cathedral|church|temple|mosque|monument|memorial|market|fort|gallery|beach|library)\b/i;
-  return entries.filter(entry => exterior.test(entry.title) || landmark.test(entry.title))
+  const nightclub = /\bnight\s*club\b|\(club\)$/i;
+  return entries.filter(entry => exterior.test(entry.title) || landmark.test(entry.title) || nightclub.test(entry.title))
     .filter(entry => !/^(?:list of|history of)\b|\bchristmas market\b/i.test(entry.title))
     .map(entry => [entry.title, entry.lat, entry.lon, null,
-      `https://en.wikipedia.org/?curid=${entry.pageid}`]);
+      `https://en.wikipedia.org/?curid=${entry.pageid}`, nightclub.test(entry.title) ? {nightlife:true} : undefined]);
 }
 
 function stopDistance(first, second) {
@@ -365,6 +371,7 @@ function scheduleWorldDays(stops, count, settings) {
     const date = tripDate(settings.startDate, day);
     const available = 7 * 60 - 60 - (transferDay ? settings.transferMinutes ?? 0 : 0);
     while (remaining.length && selected.length < limit) {
+      if (selected.at(-1)?.[5]?.nightlife) break;
       const previous = selected.at(-1) ?? settings.anchor;
       const next = remaining.findIndex(stop =>
         openingOn(stop, date) !== "Closed" &&

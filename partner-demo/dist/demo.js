@@ -282,7 +282,8 @@ function planCustom(prompt) {
   const duration = /\s+for\s+(\d+)\s+days?$/i.exec(prompt);
   const route = europe ? ["Paris", "Amsterdam", "Berlin"] :
     prompt.replace(/^(?:plan (?:a )?(?:trip|tour) to |(?:trip|tour) to )/i, "")
-      .replace(/\s+for\s+\d+\s+days?$/i, "").replace(/\s+(?:trip|tour)$/i, "").split(/\s*(?:→|->)\s*/);
+      .replace(/\s+for\s+\d+\s+days?$/i, "").replace(/\s+(?:trip|tour)$/i, "").split(/\s*(?:→|->)\s*/)
+      .map(city => Object.keys(europeCities).find(known => known.toLowerCase() === city.toLowerCase()) ?? city);
   const days = duration ? Number(duration[1]) : route.length * 3;
   if (route.length > 8 || route.some(city => city.length < 2) ||
       new Set(route.map(city => city.toLowerCase())).size !== route.length || days < route.length || days > 30) return null;
@@ -295,7 +296,7 @@ function planCustom(prompt) {
     return [city, label, index === 0 ? "Arrival" : "Transfer on first day", daysHere - Number(index === route.length - 1), daysHere];
   });
   const knownEurope = route.every(city => Object.hasOwn(europeCities, city));
-  return { custom: true, currency: knownEurope ? "EUR" : null, prompt,
+  return { custom: true, currency: route.every(city => city === "London") ? "GBP" : knownEurope ? "EUR" : null, prompt,
     title: europe ? "Europe tour · Paris, Amsterdam and Berlin" : route.join(" → "),
     days, bases, durations: route.slice(1).map(() => ["—", "—", "—"]) };
 }
@@ -393,7 +394,7 @@ async function showWorldDays() {
   }
   const reasons = make("ul", "");
   if (current.intent) {
-    const labels = {art:"art and museums",history:"history and architecture",nature:"parks and waterfronts",food:"markets and food"};
+    const labels = {art:"art and museums",history:"history and architecture",nature:"parks and waterfronts",food:"markets and food",nightlife:"clubs and nightlife"};
     const parsed = Object.entries(current.intent.themes).map(([theme, level]) => ({block:"Skip ", avoid:"Prefer less ", love:"Prioritize "}[level]) + labels[theme]);
     const overrides = Object.entries(current.intent.overrides).map(([key, value]) => key === "chatBudget" ? "Daily activities: " + value.amount + " " + (value.currency || current.currency || "local currency") : value);
     explanation.append(make("p", (current.intent.model ? "Interpreted by Ollama: " : "Trip request: ") + [current.intent.query, ...parsed, ...overrides, ...(current.intent.skipCities ?? []).map(city => "Skip " + city)].join(" · ")));
@@ -423,6 +424,7 @@ async function showWorldDays() {
     if (active.local === "transit-only") get("#world-note").append(" Public transit only: no driving legs are planned. Local links use verified walking routes where available.");
   }
   let dayNumber = 0;
+  let nightlifeScheduled = false;
   for (const [index, result] of arrivals.entries()) {
     const [city, , , , count] = current.bases[index];
     const candidates = routeBeforeScheduling ? routedCandidates[index] : result.status === "fulfilled" ? result.value : [];
@@ -556,7 +558,12 @@ async function showWorldDays() {
         if (gap) detail.append(leg);
         detail.append(link);
         const stopNotes = make("p", "");
-        stopNotes.append(make("strong", name), make("small", price + match));
+        stopNotes.append(make("strong", name), make("small", (meal?.nightlife ? "Ticket prices vary by event" : price) + match));
+        if (meal?.nightlife) {
+          nightlifeScheduled = true;
+          detail.append(Object.assign(make("small", "Night out · Check events & tickets"), {className:"meal-line"}));
+          stopNotes.append(make("small", "Confirm the event, entry rules and a route back for your date."));
+        }
         if (meal?.when) {
           detail.append(Object.assign(make("small", meal.when + " · Try " +
             (active.foodStyle === "plant-based" ? meal.vegan : meal.dish)), {className:"meal-line"}));
@@ -581,7 +588,9 @@ async function showWorldDays() {
       list.append(item);
     }
   }
-  get("#world-loading").textContent = "";
+  get("#world-loading").textContent = !nightlifeScheduled && genomeThemes(settings, "love").includes("nightlife")
+    ? "No club stop fit this plan. Try a nearby nightlife city or check your budget and travel preferences."
+    : "";
   explanation.append(make("p", extraDays
     ? "Suggested duration with these same cities: " + (current.days + extraDays) + " days. This fits the additional known stops that match your priorities."
     : "At " + current.days + " days, the plan fits all identified priority stops that meet these constraints."));
@@ -699,13 +708,14 @@ async function runPrompt(prompt, step, guidedIntent) {
     /^(?:japan(?: tour)?|tokyo, kyoto and osaka)$/i.test(prompt) ? "japan" : null;
   let custom = planCustom(prompt);
   if (!key && !/(?:→|->)/.test(prompt)) {
-    const base = prompt.replace(/\s+for\s+\d+\s+days?$/i, "").replace(/\s+(?:trip|tour)$/i, "").trim();
+    const base = prompt.replace(/\s+for\s+\d+\s+days?$/i, "").replace(/\s+(?:trip|tour)$/i, "").trim()
+      .replace(/^(?:the\s+)?(?:uk|u\.k\.?|united kingdom)$/i, "United Kingdom");
     get("#prompt-status").textContent = "Looking up cities…";
     try {
       // The guided Kerala route and its venue catalog are bundled with the demo.
       const matches = intent.guided && /^(?:full\s+)?kerala$/i.test(base)
         ? [["Kerala", "INR", []]]
-        : await findRegion(base);
+        : Object.hasOwn(europeCities, custom?.bases[0][0]) ? [] : await findRegion(base);
       if (run !== promptRun) return;
       if (matches.length > 1) {
         get("#prompt-status").textContent = "Several regions have that name. Add the country after a comma.";
