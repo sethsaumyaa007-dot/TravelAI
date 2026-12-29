@@ -5,11 +5,16 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="description" content="Explore TravelAI with two sample trips, hotel review, and intercity transport comparisons.">
   <title>TravelAI · Partner demo</title>
-  <link rel="stylesheet" href="./style.css?v=pink-robot">
+  <link rel="stylesheet" href="./style.css?v=pip-welcome">
   <script src="./world.js?v=pink-robot" defer></script>
-  <script src="./demo.js?v=pink-robot" defer></script>
+  <script src="./demo.js?v=pip-welcome" defer></script>
 </head>
 <body>
+  <dialog id="pip-welcome" aria-labelledby="pip-hello">
+    <div class="pip-welcome-robot"></div>
+    <p id="pip-hello">Hi, I’m Pip! <span aria-hidden="true">✧</span></p>
+    <button type="button" autofocus>Open TravelAI <span aria-hidden="true">↗</span></button>
+  </dialog>
   <header class="mast">
     <a class="brand" href="./">Travel<span>AI</span></a>
     <a class="contact" href="mailto:avyria.ai@gmail.com?subject=TravelAI%20partnership">Partner contact</a>

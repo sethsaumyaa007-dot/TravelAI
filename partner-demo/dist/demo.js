@@ -1010,9 +1010,38 @@ for (const button of document.querySelectorAll("[data-europe-profile]")) {
 }
 const sharedMode = new URLSearchParams(location.search);
 const sharedProfile = sharedMode.get("genome");
+function welcomeWithPip() {
+  const welcome = get("#pip-welcome");
+  const robot = chat.querySelector(".pink-robot").cloneNode(true);
+  robot.dataset.reaction = "wave";
+  welcome.querySelector(".pip-welcome-robot").append(robot);
+  const skip = welcome.querySelector("button");
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let timer;
+  function reveal() {
+    clearTimeout(timer);
+    if (welcome.dataset.departing) return;
+    welcome.dataset.departing = "true";
+    if (reduceMotion.matches) welcome.close();
+    else {
+      welcome.addEventListener("animationend", event => {
+        if (event.target === welcome) welcome.close();
+      });
+      setTimeout(() => welcome.close(), 500);
+    }
+  }
+  skip.addEventListener("click", reveal);
+  welcome.addEventListener("cancel", event => {
+    event.preventDefault();
+    reveal();
+  });
+  welcome.showModal();
+  timer = setTimeout(reveal, 2400);
+}
 if (sharedMode.get("demo") === "kerala-chat") {
   showStep("prompt");
   startTripChat(true);
+  welcomeWithPip();
 } else if (sharedProfile === "london-amsterdam") {
   profile = {themes:{nature:"love",food:"love",art:"avoid"}, skipCities:"Paris", pace:"relaxed", local:"short", intercity:"train",startDate:"2027-01-08"};
   runPrompt("London → Amsterdam for 10 days", "itinerary", {query:"London → Amsterdam for 10 days",themes:{},overrides:{},fullerDays:true});

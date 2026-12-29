@@ -375,6 +375,26 @@ nav button[aria-pressed="true"] { background: #e0e8ff; color: #2a4682; }
 }
 .pink-robot-other-arm { left: 72px; rotate: -24deg; }
 .pink-robot-spark { position: absolute; right: 3px; top: 0; opacity: 0; color: #a83276; font-size: 22px; }
+
+#pip-welcome {
+  width: 100%; max-width: none; height: 100%; max-height: none;
+  border: 0; margin: 0; padding: 24px; box-sizing: border-box;
+  color: #44253e; background: radial-gradient(ellipse at 50% 45%, #fff8f2, #f9d9eb 65%, #e7e9ff);
+}
+#pip-welcome[open] { display: grid; place-content: center; justify-items: center; gap: 14px; text-align: center; }
+#pip-welcome::backdrop { background: transparent; }
+.pip-welcome-robot { display: grid; place-items: center; width: 186px; height: 184px; }
+.pip-welcome-robot .pink-robot { scale: 1.65; }
+#pip-welcome[data-departing] { animation: pip-swish .42s cubic-bezier(.55,.05,.72,.56) both; pointer-events: none; }
+#pip-hello { margin: 0; font-size: clamp(2rem, 8vw, 3.5rem); font-weight: 800; }
+#pip-hello span { color: #a83276; }
+#pip-welcome button { background: #fff8fc; color: #44253e; }
+@keyframes pip-swish {
+  to { transform: translate(12vw, -105vh) rotate(7deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #pip-welcome[data-departing] { animation: none; }
+}
 .pink-robot[data-reaction="wave"] .pink-robot-wave { animation: pink-wave .95s ease-in-out both; }
 .pink-robot[data-reaction="answer"] .pink-robot-head { animation: pink-nod .52s ease-out; }
 .pink-robot[data-reaction="answer"] .pink-robot-smile { width: 20px; height: 9px; }
