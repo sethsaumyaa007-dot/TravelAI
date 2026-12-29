@@ -375,6 +375,10 @@ async function showWorldDays() {
   const settings = {...active, cap: itineraryBudget(active, current.currency)};
   const list = get("#world-day-list");
   const explanation = get("#genome-explanation");
+  const nightOptions = get("#night-out-options");
+  const nightList = get("#night-out-list");
+  nightOptions.hidden = true;
+  nightList.replaceChildren();
   explanation.replaceChildren();
   list.replaceChildren();
   get("#world-loading").textContent = "Finding attractions and grouping nearby stops…";
@@ -438,7 +442,7 @@ async function showWorldDays() {
     if (active.local === "transit-only") get("#world-note").append(" Public transit only: no driving legs are planned. Local links use verified walking routes where available.");
   }
   let dayNumber = 0;
-  let nightlifeScheduled = false;
+  const scheduledClubs = new Set();
   for (const [index, result] of arrivals.entries()) {
     const [city, , , , count] = current.bases[index];
     const candidates = routeBeforeScheduling ? routedCandidates[index] : result.status === "fulfilled" ? result.value : [];
@@ -574,7 +578,7 @@ async function showWorldDays() {
         const stopNotes = make("p", "");
         stopNotes.append(make("strong", name), make("small", (meal?.nightlife ? "Ticket prices vary by event" : price) + match));
         if (meal?.nightlife) {
-          nightlifeScheduled = true;
+          scheduledClubs.add(stop);
           detail.append(Object.assign(make("small", "Night out · " + (meal.evening ?? "Check events & tickets")), {className:"meal-line"}));
           stopNotes.append(make("small", "Confirm the event, entry rules and a route back for your date."));
         }
@@ -602,14 +606,38 @@ async function showWorldDays() {
       list.append(item);
     }
   }
-  get("#world-loading").textContent = !nightlifeScheduled && wantsNightlife
+  if (wantsNightlife) {
+    for (const [index, result] of arrivals.entries()) {
+      const alternatives = (result.value ?? []).filter(stop =>
+        stop[5]?.nightlife && !scheduledClubs.has(stop) && !stopMatches(stop, settings, "block"));
+      const [city] = current.bases[index];
+      for (const stop of alternatives.slice(0, 2)) {
+        const [name, , , fee, source] = stop;
+        const item = make("li", "");
+        item.append(Object.assign(make("a", name), {href:source, target:"_blank", rel:"noopener"}));
+        item.append(make("small", city + " · " + nightlifeOptionNote(fee, settings.cap, current.currency)));
+        nightList.append(item);
+      }
+    }
+    nightOptions.hidden = !nightList.childElementCount;
+  }
+  get("#world-loading").textContent = wantsNightlife && !scheduledClubs.size && nightOptions.hidden
     ? nightlife.some(result => result.status === "rejected")
-      ? "Some nightlife listings could not be loaded. Try planning again."
-      : "No mapped club fit this route, budget and travel preferences."
+      ? "Nightlife listings are unavailable for part of this route."
+      : "No nightlife venues found along this route."
     : "";
   explanation.append(make("p", extraDays
     ? "Suggested duration with these same cities: " + (current.days + extraDays) + " days. This fits the additional known stops that match your priorities."
-    : "At " + current.days + " days, the plan fits all identified priority stops that meet these constraints."));
+    : wantsNightlife && !scheduledClubs.size
+      ? "No nightlife stop is confirmed in the day-by-day plan."
+      : "At " + current.days + " days, the plan fits all identified priority stops that meet these constraints."));
+}
+
+function nightlifeOptionNote(fee, cap, currency) {
+  const budget = currency === "INR" ? "₹" + cap : [currency, cap].filter(value => value != null).join(" ");
+  if (cap !== null && fee === null) return "Price unverified · Outside your " + budget + " daily plan";
+  if (cap !== null && fee > cap) return "Over your " + budget + " daily budget";
+  return "Check the event and your ride back";
 }
 
 function readTripIntent(raw) {

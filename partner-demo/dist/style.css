@@ -235,6 +235,15 @@ nav button[aria-pressed="true"] { background: #e0e8ff; color: #2a4682; }
 #world-day-list .stop-leg { color: var(--card-text); font-size: .8rem; }
 #world-day-list .meal-line { color: #40364a; }
 #world-day-list .trip-details { margin: 8px 0 0; }
+#night-out-options {
+  margin: 12px 0; padding: 14px 16px; border: 1px solid #d7c6f8;
+  border-radius: 16px; background: #f0e7ff; color: #3d296a;
+}
+#night-out-title { font: 800 1.35rem var(--trip-display); margin: 0; }
+#night-out-list { margin: 8px 0 0; padding-inline-start: 1.25rem; }
+#night-out-list li + li { margin-top: 8px; }
+#night-out-list a { color: #3d296a; font-weight: 750; }
+#night-out-list small { display: block; color: #53446b; }
 .flight-scene { width: min(41%, 415px); height: 205px; top: 4%; right: 3%; }
 .flight-arc { inset: 42% 12% 2% 8%; border-top: 2px dashed #657da880; transform: rotate(-20deg); }
 .flight-pin { top: 25%; right: 8%; background: #bc5d74; box-shadow: 0 0 0 7px #bc5d741c; }

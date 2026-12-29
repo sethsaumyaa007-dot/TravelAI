@@ -6,9 +6,9 @@
   <meta name="description" content="Explore TravelAI with two sample trips, hotel review, and intercity transport comparisons.">
   <title>TravelAI · Partner demo</title>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&display=swap">
-  <link rel="stylesheet" href="./style.css?v=trip-board">
+  <link rel="stylesheet" href="./style.css?v=night-out-options">
   <script src="./world.js?v=nightlife-map" defer></script>
-  <script src="./demo.js?v=nightlife-map" defer></script>
+  <script src="./demo.js?v=night-out-options" defer></script>
 </head>
 <body>
   <dialog id="pip-welcome" aria-labelledby="pip-hello">
@@ -109,6 +109,10 @@
         <section id="world-days" hidden>
           <h3>Your days</h3>
           <p id="world-loading" role="status"></p>
+          <section id="night-out-options" aria-labelledby="night-out-title" hidden>
+            <h4 id="night-out-title">Optional nights out</h4>
+            <ul id="night-out-list"></ul>
+          </section>
           <ol id="world-day-list" class="daily-plan" aria-live="polite"></ol>
           <details class="trip-details">
             <summary>Why these stops?</summary>
